@@ -24,10 +24,3 @@ table ProgramLocator
 	path:string;
 	tags:[string];
 }
-
-table FileManifest
-{
-	files:[File];
-}
-
-root_type FileManifest;

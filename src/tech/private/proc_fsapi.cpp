@@ -74,12 +74,18 @@ std::expected<FileDescriptor, std::error_condition> ProcFsApi::open(FilePath pat
 			}
 		}; //TODO: Add a 'mode' parameter to open(), which allows the user to specify this stuff.
 
-		auto [node, ptr, err] = fs.create_file(path, params);
-		auto ret = fs.open_file_entry(node, flags);
-		FileDescriptor fd = proc.get_descriptor();
-		++ret.second->instance_count;
-		fd_table_[fd] = ret;
-		return fd;
+		if (auto [node, ptr, err] = fs.create_file(path, params); not err)
+		{
+			auto ret = fs.open_file_entry(node, flags);
+			FileDescriptor fd = proc.get_descriptor();
+			++ret.second->instance_count;
+			fd_table_[fd] = ret;
+			return fd;
+		}
+		else
+		{
+			return std::unexpected(err);
+		}
 	}
 
 	/* The file was not found -- return nothing. */

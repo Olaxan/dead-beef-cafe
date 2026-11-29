@@ -21,6 +21,8 @@
 
 #include "datasource_flatbuf.h"
 
+#include "hostconfig_json.h"
+
 #include <cstdlib>
 #include <deque>
 #include <iostream>
@@ -130,7 +132,17 @@ int main(int argc, char* argv[])
 
 	our_world.init_world();
 
+	auto json_config = std::make_shared<DBC::JsonHostConfigurator>();
+
+	json_config->load("assets/machine/gateway.json");
+
+	// HostManager& host_mgr = our_world.get_host_manager();
+	// host_mgr.register((json_config);
+
 	Host* client = HostUtils::create_host<BasicOS>(our_world, "Client");
+
+	json_config->configure(client);
+
 	OS& client_os = client->get_os();
 	FileSystem* client_fs = client_os.get_filesystem();
 	NetManager* client_net_mgr = client_os.get_network_manager();

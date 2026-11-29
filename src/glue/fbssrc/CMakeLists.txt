@@ -1,6 +1,7 @@
 #--------------------------------------------------------------------------
 # fbssrc
-# fbssrcrams that can run on hosts in the world
+# A memory-mapped flatbuffers implementation for a DBC datasource
+# (i.e. an asset pack).
 #--------------------------------------------------------------------------
 
 FIND_PACKAGE(mio REQUIRED)
