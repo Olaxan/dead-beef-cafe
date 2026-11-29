@@ -47,26 +47,25 @@ ProcessTask Programs::CmdCat(Proc& proc, std::vector<std::string> args)
 		if (path.is_relative())
 			path.prepend(proc.get_var("PWD"));
 
-		if (params.paths.size() > 1)
-			proc.putln("{}:", path);
-
 		if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Read))
 		{
 			if (auto exp_read = proc.fs.read(*exp_fd))
 			{
 				success_count++;
-				proc.putln("{}", *exp_read);
+				proc.put("{}", *exp_read);
 			}
 			else
 			{
-				proc.warnln("Failed to read from '{}': {}.", path, exp_read.error().message());	
+				proc.warnln("cat: '{}': {}.", path, exp_read.error().message());	
 			}
 		}
 		else
 		{
-			proc.warnln("Failed to open '{}': {}.", path, exp_fd.error().message());
+			proc.warnln("cat: '{}': {}.", path, exp_fd.error().message());
 		}
 	}
+
+	proc.put("\n");
 
 	co_return success_count == 0;
 }

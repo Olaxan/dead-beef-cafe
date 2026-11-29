@@ -665,6 +665,9 @@ std::expected<std::string_view, std::error_condition> FileSystem::read(OpenFileH
 		File* file = find(entry.node);
 		assert(file);
 
+		if (is_dir(entry.node))
+			return std::unexpected(std::error_condition{EISDIR, std::generic_category()});
+
 		if (not has_flag<FileAccessFlags>(entry.flags, FileAccessFlags::Read))
 			return std::unexpected(std::error_condition{EPERM, std::generic_category()});
 
