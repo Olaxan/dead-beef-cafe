@@ -369,6 +369,14 @@ File* FileSystem::find(NodeIdx fid)
 	return nullptr;
 }
 
+std::optional<File*> FileSystem::find_safe(NodeIdx fid)
+{
+	if (auto it = files_.find(fid); it != files_.end())
+		return it->second.get();
+
+	return std::nullopt;
+}
+
 void FileSystem::set_flag(FilePermissionTriad& base, FilePermissionTriad set_flags)
 {
 	base |= set_flags;

@@ -14,6 +14,7 @@
 #include <concepts>
 #include <tuple>
 #include <chrono>
+#include <concepts>
 
 class OS;
 struct SessionData;
@@ -106,6 +107,7 @@ public:
 	
 	/* Basic find function for low-level code, without file scope. Prefer 'open' to using this. */
 	File* find(NodeIdx fid);
+	std::optional<File*> find_safe(NodeIdx fid);
 
 	static void set_flag(FilePermissionTriad& base, FilePermissionTriad set_flags);
 	static void clear_flag(FilePermissionTriad& base, FilePermissionTriad clear_flags);
@@ -145,8 +147,9 @@ public:
 
 	bool check_permission(const SessionData& session, NodeIdx fid, FileAccessFlags mode);
 
-	template<std::derived_from<File> T>
-	FileOpResult add_file(const FilePath& path, const FileMeta& meta)
+	template<std::derived_from<File> T = File, typename MetaT = FileMeta>
+	requires std::same_as<std::remove_cvref_t<MetaT>, FileMeta>
+	FileOpResult add_file(const FilePath& path, MetaT&& meta)
 	{
 		FilePath parent = path.get_parent_path();
 		NodeIdx parent_fid = get_fid(parent);
@@ -173,8 +176,9 @@ public:
 		return std::make_tuple(fid, nullptr, std::error_condition{EIO, std::generic_category()});
 	}
 
-	template<std::derived_from<File> T>
-	FileOpResult create_file(const FilePath& path, const CreateFileParams& params)
+	template<std::derived_from<File> T, typename ParmT = CreateFileParams>
+	requires std::same_as<std::remove_cvref_t<ParmT>, CreateFileParams>
+	FileOpResult create_file(const FilePath& path, ParmT&& params)
 	{
 		if (get_fid(path))
 			return std::make_tuple(0, nullptr, std::error_condition{EEXIST, std::generic_category()});
