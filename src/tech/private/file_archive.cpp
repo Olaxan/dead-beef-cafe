@@ -28,7 +28,7 @@ ArHandle FileArchive::add_file(std::string content, std::vector<std::string>&& t
 
 ArHandle FileArchive::add_program(ProcessFn&& func, std::vector<std::string>&& tags)
 {
-	std::string content = RandChars{}(1024);
+	std::string content = RandChars{}(2048);
 	ArHandle h = add_file(content, std::forward<std::vector<std::string>>(tags));
 	execs_.try_emplace(h, func);
 	return h;

@@ -43,14 +43,16 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 		if (data)
 		{
 			FilePath path{std::format("/bin/{}", tag)};
-			std::ignore = fs.open(path, FileAccessFlags::ReadWriteExec)
+			std::ignore = fs.open(path, FileAccessFlags::Create | FileAccessFlags::ReadWriteExec)
 			.and_then([&](FileDescriptor fd) -> DescriptorResult
 			{
+				std::println("Installed {}.", tag);
 				std::ignore = fs.write(fd, std::string(*data));
 				return fd;
 			})
 			.or_else([&](std::error_condition err) -> DescriptorResult
 			{
+				std::println("Did not install {}: {}.", tag, err.message());
 				proc.errln("arget: {}.", err.message());
 				return std::unexpected(err);
 			});
