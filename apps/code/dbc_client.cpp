@@ -132,7 +132,7 @@ int main(int argc, char* argv[])
 
 	our_world.init_world();
 
-	auto json_config = std::make_shared<DBC::JsonHostConfigurator>();
+	auto json_config = std::make_shared<DBC::JsonHostConfigurator>(archive);
 
 	json_config->load("assets/machine/gateway.json");
 
@@ -179,7 +179,7 @@ int main(int argc, char* argv[])
 		.reader = std::move(local_reader),
 	});
 
-	client_os.run_process(Programs::CmdArchive, {"arget"});
+	//client_os.run_process(Programs::CmdArchive, {"arget"});
 
 	while (client_os.process_is_running(shell_pid))
 	{

@@ -1,26 +1,38 @@
 namespace DBC.Host;
 
-enum FileType:byte
+table Directory {}
+
+table Text
 {
-	File = 0,
-	Directory = 1
+	content:string;
+}
+
+table Bytes
+{
+	bytes:[uint8];
+}
+
+table Tagged
+{
+	tags:[string];
+}
+
+union FileData 
+{
+	Directory,
+	Text,
+	Bytes,
+	Tagged
 }
 
 table File
 {
 	path:string;
-	content:string;
-	type:FileType;
+	data:FileData;
 	owner_uid:int32;
 	owner_gid:int32;
 	perm_owner:uint32;
 	perm_group:uint32;
 	perm_users:uint32;
 	extra:uint32 = null;
-}
-
-table ProgramLocator
-{
-	path:string;
-	tags:[string];
 }

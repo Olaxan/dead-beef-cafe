@@ -7,6 +7,7 @@
 namespace fs = std::filesystem;
 
 class Host;
+class FileArchive;
 
 namespace flatbuffers
 {
@@ -19,7 +20,7 @@ namespace DBC
 	{
 	public:
 
-		JsonHostConfigurator();
+		JsonHostConfigurator(FileArchive& ar);
 		~JsonHostConfigurator();
 
 		void load(fs::path path);
@@ -27,7 +28,8 @@ namespace DBC
 		void configure(::Host* host);
 
 	protected:
-		
+
+		FileArchive& archive_;
 		std::unique_ptr<flatbuffers::Parser> parser_;
 		const Host::OperatingSystemSpec* spec_{nullptr};
 	};

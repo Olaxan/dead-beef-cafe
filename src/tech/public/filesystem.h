@@ -15,6 +15,7 @@
 #include <tuple>
 #include <chrono>
 #include <concepts>
+#include <variant>
 
 class OS;
 struct SessionData;
@@ -84,11 +85,12 @@ public:
 	NodeIdx get_root() const { return root_; }
 	std::vector<NodeIdx> get_root_chain(NodeIdx fid) const;
 
+	using CreateFileContent = std::variant<std::monostate, std::string, ArHandle>;
 	struct CreateFileParams
 	{
 		bool recurse{false};
 		FileMeta meta{};
-		std::string content{};
+		CreateFileContent content;
 	};
 
 	/* Create a directory at the specified location (and optionally fills in missing directories). */
@@ -189,9 +191,13 @@ public:
 		auto res = add_file<T>(path, params.meta);
 		if (auto [fid, ptr, err] = res; err.value() == 0)
 		{
-			if (!params.content.empty()) 
+			if (std::holds_alternative<std::string>(params.content))
 			{
-				ptr->write(params.content);
+				ptr->write(std::get<std::string>(params.content));
+			}
+			if (std::holds_alternative<ArHandle>(params.content))
+			{
+				ptr->set_link(std::get<ArHandle>(params.content));
 			}
 		}
 		return res;

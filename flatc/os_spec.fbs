@@ -7,7 +7,6 @@ table OperatingSystemSpec
 	name:string;
 	dir_separator:string;
 	default_files:[File];
-	default_programs:[ProgramLocator];
 }
 
 root_type OperatingSystemSpec;

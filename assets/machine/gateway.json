@@ -4,106 +4,115 @@
   "default_files": [
     {
       "path": "/dev",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/bin",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 5,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/etc",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/home",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/lib",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 5,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/sbin",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 5,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/tmp",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,
       "perm_group": 7,
       "perm_users": 7
     },
-	{
+    {
       "path": "/var/log",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/var/lock",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,
       "perm_group": 7,
       "perm_users": 7
     },
-	{
+    {
       "path": "/usr/bin",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 5,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/usr/lib",
-      "type": "Directory",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 5,
       "perm_group": 5,
       "perm_users": 5
     },
-	{
+    {
       "path": "/usr/local",
-      "type": "Directory",
+      "data_type": "Directory",
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 5,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/share",
+      "data_type": "Directory",
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 5,
@@ -111,14 +120,16 @@
       "perm_users": 5
     },
 	{
-      "path": "/usr/share",
-      "type": "Directory",
+      "path": "/bin/ls",
+      "data_type": "Tagged",
+	  "data": {
+		"tags": ["ls"]
+	  },
       "owner_uid": 0,
       "owner_gid": 0,
-      "perm_owner": 5,
+      "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
     }
-  ],
-  "default_programs": []
+  ]
 }
