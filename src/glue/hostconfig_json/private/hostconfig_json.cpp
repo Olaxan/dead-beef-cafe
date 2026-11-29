@@ -70,6 +70,14 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 	{
 		auto&& file = default_files->Get(i);
 
+		auto get_content = [](auto&& file)
+		{
+			if (file->content())
+				return file->content()->str();
+			
+			else return std::string{};
+		};
+
 		fs->create_file(file->path()->string_view(), FileSystem::CreateFileParams
 		{
 			.recurse = true,
@@ -81,7 +89,8 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 				.perm_group = static_cast<FilePermissionTriad>(file->perm_group()),
 				.perm_users = static_cast<FilePermissionTriad>(file->perm_users()),
 				.extra = static_cast<ExtraFileFlags>(file->type() == DBC::Host::FileType_Directory ? 1U : 0U)
-			}
+			},
+			.content = get_content(file)
 		});
 	}
 }

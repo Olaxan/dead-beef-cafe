@@ -217,7 +217,7 @@ std::optional<LoginPasswdData> UsersManager::authenticate(std::string user, std:
 		if (std::optional<std::string_view> opt_hash = get_password_hash(uid); opt_hash.has_value())
 		{
 			SHA256 sha{};
-			sha.update(std::move(password));
+			sha.update(password);
 			std::array<uint8_t, 32> digest = sha.digest();
 			std::string digest_str = SHA256::to_string(digest);
 		

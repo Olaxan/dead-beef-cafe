@@ -9,7 +9,7 @@ enum FileType:byte
 table File
 {
 	path:string;
-	content:[uint8];
+	content:string;
 	type:FileType;
 	owner_uid:int32;
 	owner_gid:int32;
