@@ -1,15 +1,6 @@
 #--------------------------------------------------------------------------
 # Term
-# This module contains tools that can be good to have.
+# This module contains tools for terminal I/O.
 #--------------------------------------------------------------------------
 
-PROJECT(Term)
-FILE(GLOB term_headers public/*.h)
-FILE(GLOB term_sources private/*.cpp)
-
-SET(files_term ${term_headers} ${term_sources})
-SOURCE_GROUP("term" FILES ${files_term})
-
-ADD_LIBRARY(term STATIC ${files_term})
-TARGET_LINK_LIBRARIES(term PUBLIC common)
-TARGET_INCLUDE_DIRECTORIES(term PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/public)
+ADD_GAME_MODULE(term common)
