@@ -130,6 +130,306 @@
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
+    },
+	{
+      "path": "/sbin/shutdown",
+      "data_type": "Tagged",
+      "data": { "tags": ["shutdown"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/sbin/boot",
+      "data_type": "Tagged",
+      "data": { "tags": ["boot"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/sbin/login",
+      "data_type": "Tagged",
+      "data": { "tags": ["login"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/sbin/useradd",
+      "data_type": "Tagged",
+      "data": { "tags": ["useradd"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/sbin/groupadd",
+      "data_type": "Tagged",
+      "data": { "tags": ["groupadd"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/proc",
+      "data_type": "Tagged",
+      "data": { "tags": ["proc"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/wait",
+      "data_type": "Tagged",
+      "data": { "tags": ["wait"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/shell",
+      "data_type": "Tagged",
+      "data": { "tags": ["shell"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/ls",
+      "data_type": "Tagged",
+      "data": { "tags": ["ls"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/mkdir",
+      "data_type": "Tagged",
+      "data": { "tags": ["mkdir"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/touch",
+      "data_type": "Tagged",
+      "data": { "tags": ["touch"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/open",
+      "data_type": "Tagged",
+      "data": { "tags": ["open"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/echo",
+      "data_type": "Tagged",
+      "data": { "tags": ["echo"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/rm",
+      "data_type": "Tagged",
+      "data": { "tags": ["rm"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/cat",
+      "data_type": "Tagged",
+      "data": { "tags": ["cat"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/ping",
+      "data_type": "Tagged",
+      "data": { "tags": ["ping"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/ifconfig",
+      "data_type": "Tagged",
+      "data": { "tags": ["ifconfig"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/nmap",
+      "data_type": "Tagged",
+      "data": { "tags": ["nmap"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/ssh",
+      "data_type": "Tagged",
+      "data": { "tags": ["ssh"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/slogin",
+      "data_type": "Tagged",
+      "data": { "tags": ["slogin"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/kill",
+      "data_type": "Tagged",
+      "data": { "tags": ["kill"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/bin/crypto",
+      "data_type": "Tagged",
+      "data": { "tags": ["crypto"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/count",
+      "data_type": "Tagged",
+      "data": { "tags": ["count"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/snake",
+      "data_type": "Tagged",
+      "data": { "tags": ["snake"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/dogs",
+      "data_type": "Tagged",
+      "data": { "tags": ["dogs"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/edit",
+      "data_type": "Tagged",
+      "data": { "tags": ["edit"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/radio",
+      "data_type": "Tagged",
+      "data": { "tags": ["radio"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/speak",
+      "data_type": "Tagged",
+      "data": { "tags": ["speak"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/uwu",
+      "data_type": "Tagged",
+      "data": { "tags": ["uwu"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
+    },
+    {
+      "path": "/usr/bin/markdown",
+      "data_type": "Tagged",
+      "data": { "tags": ["markdown"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
     }
   ]
 }
