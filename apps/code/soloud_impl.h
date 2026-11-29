@@ -12,8 +12,8 @@ public:
 
 	void init() override;
 	void deinit() override;
-	AudioHandle play_track(std::filesystem::path path) override;
-	AudioHandle speak(std::string line, SpeechParams params) override;
+	AudioResult play_track(std::string_view data) override;
+	AudioResult speak(std::string line, SpeechParams params) override;
 	bool is_playing(AudioHandle h) override;
 
 private:

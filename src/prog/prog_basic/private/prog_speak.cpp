@@ -60,11 +60,19 @@ ProcessTask Programs::CmdSpeak(Proc& proc, std::vector<std::string> args)
 
 	if (proc.is_tty())
 	{
-		AudioHandle h = audio->speak(params.line, speech);
-
-		while (audio->is_playing(h))
+		if (auto exp_h = audio->speak(params.line, speech); exp_h.has_value())
 		{
-			co_await proc.wait(0.1f);
+			AudioHandle h = exp_h.value();
+
+			while (audio->is_playing(h))
+			{
+				co_await proc.wait(0.1f);
+			}
+		}
+		else
+		{
+			proc.errln("speak: {}.", exp_h.error().what());
+			co_return 1;
 		}
 	}
 	else
@@ -80,11 +88,19 @@ ProcessTask Programs::CmdSpeak(Proc& proc, std::vector<std::string> args)
 
 			std::string safe = TermUtils::strip_ansi(*res);
 
-			AudioHandle h = audio->speak(safe, speech);
-
-			while (audio->is_playing(h))
+			if (auto exp_h = audio->speak(safe, speech); exp_h.has_value())
 			{
-				co_await proc.wait(0.1f);
+				AudioHandle h = exp_h.value();
+
+				while (audio->is_playing(h))
+				{
+					co_await proc.wait(0.1f);
+				}
+			}
+			else
+			{
+				proc.errln("speak: {}.", exp_h.error().what());
+				co_return 1;
 			}
 		}
 	}

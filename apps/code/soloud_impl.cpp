@@ -10,6 +10,7 @@
 
 #include <print>
 #include <cstdio>
+#include <span>
 
 void SoloudAudio::init()
 {
@@ -21,9 +22,34 @@ void SoloudAudio::deinit()
 	gSoloud.deinit();
 }
 
-AudioHandle SoloudAudio::play_track(std::filesystem::path path)
+std::string get_error(SoLoud::result res)
 {
-    if (SoLoud::result res = chip.load(path.string().c_str()); res == SoLoud::SO_NO_ERROR)
+	using namespace SoLoud;
+
+	switch (res)
+	{
+		case SO_NO_ERROR: 				// = 0, // No error
+			return "OK";				
+		case INVALID_PARAMETER:			// = 1, // Some parameter is invalid
+			return "invalid parameter"; 	
+		case FILE_NOT_FOUND: 			// = 2, // File not found
+			return "file not found";
+		case FILE_LOAD_FAILED: 			// = 3, // File found, but could not be loaded
+			return "file failed to load";
+		case DLL_NOT_FOUND: 			// = 4, // DLL not found, or wrong DLL
+			return "library not found or invalid";
+		case OUT_OF_MEMORY: 			// = 5, // Out of memory
+			return "out of memory";
+		case NOT_IMPLEMENTED: 			// = 6, // Feature not implemented
+			return "not implemented";
+		default: 						// = 7  // Other error
+			return "unknown error";
+	}
+}
+
+AudioResult SoloudAudio::play_track(std::string_view data)
+{
+	if (SoLoud::result res = chip.loadMem(reinterpret_cast<const unsigned char*>(data.data()), data.size(), false, false); res == SoLoud::SO_NO_ERROR)
 	{
 		return AudioHandle
 		{
@@ -32,19 +58,26 @@ AudioHandle SoloudAudio::play_track(std::filesystem::path path)
 	}
 	else
 	{
-		std::println(stderr, "Failed to play track '{}': {}", path.string(), res);
-		return AudioHandle{};
+		return std::unexpected{std::runtime_error{get_error(res)}};
 	}
 }
 
-AudioHandle SoloudAudio::speak(std::string line, SpeechParams params)
+AudioResult SoloudAudio::speak(std::string line, SpeechParams params)
 {
-	speech.setText(line.c_str());
-	speech.setParams(
+	if (SoLoud::result res = speech.setText(line.c_str()); res != SoLoud::SO_NO_ERROR)
+	{
+		return std::unexpected{std::runtime_error{get_error(res)}};
+	}
+
+	if (SoLoud::result res = speech.setParams(
 		params.base_freq,
 		params.base_speed,
 		params.base_declination,
-		static_cast<KLATT_WAVEFORM>(params.waveform));
+		static_cast<KLATT_WAVEFORM>(params.waveform)); 
+	res != SoLoud::SO_NO_ERROR)
+	{
+		return std::unexpected{std::runtime_error{get_error(res)}};
+	}
 
 	SoLoud::handle h = gSoloud.play(speech);
 

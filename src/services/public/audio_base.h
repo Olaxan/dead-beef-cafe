@@ -1,11 +1,16 @@
 #pragma once
 
-#include <filesystem>
+#include <stdexcept>
+#include <exception>
+#include <expected>
+#include <span>
 
 struct AudioHandle 
 { 
 	unsigned int handle{0}; 
 };
+
+using AudioResult = std::expected<AudioHandle, std::runtime_error>;
 
 enum class AudioWaveform : uint8_t
 {
@@ -32,7 +37,7 @@ public:
 
 	virtual void init() = 0;
 	virtual void deinit() = 0;
-	virtual AudioHandle play_track(std::filesystem::path path) = 0;
-	virtual AudioHandle speak(std::string line, SpeechParams params) = 0;
+	virtual AudioResult play_track(std::string_view data) = 0;
+	virtual AudioResult speak(std::string line, SpeechParams params) = 0;
 	virtual bool is_playing(AudioHandle h) = 0;
 };

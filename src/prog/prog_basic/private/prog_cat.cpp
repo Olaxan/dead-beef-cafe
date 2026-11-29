@@ -10,14 +10,6 @@
 
 ProcessTask Programs::CmdCat(Proc& proc, std::vector<std::string> args)
 {
-	FileSystem* fs = proc.owning_os->get_filesystem();
-
-	if (fs == nullptr)
-	{
-		proc.errln("No file system.");
-		co_return 2;
-	}
-
 	CLI::App app{"A utility that is designed for string concatenation, but mainly used to print file contents."};
 	app.allow_windows_style_options(false);
 
