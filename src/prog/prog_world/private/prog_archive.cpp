@@ -30,7 +30,6 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	std::vector<ArHandle> progs = ar->get_all_programs();
 
 	proc.putln("Available programs: {}.", tags);
-	std::println("Available programs: {}.", tags);
 
 	for (auto&& tag : tags)
 	{
@@ -46,13 +45,11 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 			std::ignore = fs.open(path, FileAccessFlags::Create | FileAccessFlags::ReadWriteExec)
 			.and_then([&](FileDescriptor fd) -> DescriptorResult
 			{
-				std::println("Installed {}.", tag);
 				std::ignore = fs.write(fd, std::string(*data));
 				return fd;
 			})
 			.or_else([&](std::error_condition err) -> DescriptorResult
 			{
-				std::println("Did not install {}: {}.", tag, err.message());
 				proc.errln("arget: {}.", err.message());
 				return std::unexpected(err);
 			});

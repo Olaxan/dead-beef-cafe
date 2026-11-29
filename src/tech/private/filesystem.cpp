@@ -567,6 +567,7 @@ OpenFileTablePair FileSystem::open_file_entry(NodeIdx node, FileAccessFlags flag
 	}
 	
 	File* file = find(node);
+	assert(file);
 
 	file->get_link()
 	.and_then([&](const ArHandle& h) -> std::optional<std::string_view>
