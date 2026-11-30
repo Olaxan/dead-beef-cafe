@@ -11,13 +11,14 @@ table AssetDataCollection
 	name:string;
 	type:AssetType;
 	tags:[string];
-	items:[AssetDataItem];
+	members:[uint64];
 }
 
 table AssetData
 {
 	name:string;
-	parts:[AssetDataCollection];
+	parts:[AssetDataItem];
+	collections:[AssetDataCollection];
 }
 
 root_type AssetData;

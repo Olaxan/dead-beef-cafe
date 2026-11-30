@@ -1,6 +1,6 @@
 #pragma once
 
-#include "datasource_base.h"
+#include "datasource.h"
 
 #include <mio/mmap.hpp>
 
@@ -10,7 +10,7 @@ namespace fs = std::filesystem;
 
 struct AssetData;
 
-class DatasourceFlatbuf : public IDatasourceBase
+class DatasourceFlatbuf : public IDatasource<std::u8string_view>
 {
 public:
 
@@ -21,7 +21,9 @@ public:
 	void open() override;
 	void close() override;
 
-	std::string get_name() override;
+	std::string get_name() const override;
+
+	std::optional<std::u8string_view> get(SourceIdx idx) const override;
 
 	~DatasourceFlatbuf() = default;
 

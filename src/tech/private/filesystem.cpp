@@ -1,6 +1,6 @@
 #include "filesystem.h"
-#include "file_archive.h"
 #include "session.h"
+#include "archive.h"
 #include "os.h"
 
 #include <ranges>
@@ -578,13 +578,13 @@ OpenFileTablePair FileSystem::open_file_entry(NodeIdx node, FileAccessFlags flag
 	assert(file);
 
 	file->get_link()
-	.and_then([&](const ArHandle& h) -> std::optional<std::string_view>
+	.and_then([&](const ArHandle& h) -> std::optional<std::u8string_view>
 	{
 		return get_archive().try_get_bytes(h);
 	})
-	.and_then([&](std::string_view view) -> std::optional<std::size_t>
+	.and_then([&](std::u8string_view view) -> std::optional<std::size_t>
 	{
-		return file->write(std::string{view});
+		return file->write(std::string{view.cbegin(), view.cend()});
 	});
 
 	return std::make_pair(h, &it->second);

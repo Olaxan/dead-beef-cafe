@@ -4,4 +4,4 @@
 # that can exist without the player's involvement.
 #--------------------------------------------------------------------------
 
-ADD_GAME_MODULE(tech utils term services proto common)
+ADD_GAME_MODULE(tech utils term services proto common tags archive)

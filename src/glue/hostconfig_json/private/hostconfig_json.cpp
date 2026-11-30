@@ -2,7 +2,7 @@
 
 #include "host.h"
 #include "filesystem.h"
-#include "file_archive.h"
+#include "archive.h"
 
 #include <flatbuffers/idl.h>
 

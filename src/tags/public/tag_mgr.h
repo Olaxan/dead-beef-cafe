@@ -16,13 +16,14 @@ class TagManager : public ITagProvider<T, TagT>
 {
 public:
 
+	TagManager();
+
 	void add_tag_value(T val, TagT tag);
 	void add_tag_value(T val, std::vector<TagT> tags);
 	void add_tag_value(std::function<T()> source, TagT tag);
 	void add_tag_value(std::function<T()> source, std::vector<TagT> tags);
 
-	std::optional<T> get_by_tag(TagT tag) const override;
-	std::optional<T> get_by_tags(std::vector<TagT> tags, RequireTagMode mode = RequireTagMode::All) const override;
+	std::optional<T> get_by_tags(std::span<const TagT> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
 	std::vector<TagT> get_tags_for(const T& val) const;
 
@@ -79,27 +80,7 @@ inline void TagManager<T, TagT>::add_tag_value(std::function<T()> source, std::v
 }
 
 template<typename T, typename TagT>
-inline std::optional<T> TagManager<T, TagT>::get_by_tag(TagT tag) const
-{
-	if (auto opt_idx = get_index_by_tag(tag); opt_idx.has_value())
-	{
-		const auto& entry = data_[*opt_idx];
-		if (std::holds_alternative<T>(entry))
-		{
-			return std::get<T>(entry);
-		}
-
-		const auto& source = std::get<std::function<T()>>(entry);
-		if (source)
-		{
-			return source();
-		}
-	}
-	return std::nullopt;
-}
-
-template<typename T, typename TagT>
-inline std::optional<T> TagManager<T, TagT>::get_by_tags(std::vector<TagT> tags, RequireTagMode mode) const
+inline std::optional<T> TagManager<T, TagT>::get_by_tags(std::span<const TagT> tags, RequireTagMode mode) const
 {
 	std::unordered_map<std::size_t, std::size_t> histogram;
 

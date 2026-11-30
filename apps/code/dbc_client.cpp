@@ -20,6 +20,7 @@
 #include "soloud_impl.h"
 
 #include "datasource_flatbuf.h"
+#inlcude "datasource_program.h"
 
 #include "hostconfig_json.h"
 
@@ -80,11 +81,12 @@ int main(int argc, char* argv[])
 
 	auto&& archive = our_world.get_archive();
 
+	/* Create basic datasource*/
 	auto src_basic = std::make_shared<DatasourceFlatbuf>();
 	src_basic->init_from("assets/data.pack");
 
-	archive.add_datasource(src_basic);
-
+	/* Create programs datasource */
+	auto src_progs = std::make_shared<DatasourcePrograms>();
 	std::vector<std::pair<std::string, ProcessFn>> all_programs = 
 	{
 		{"shutdown", Programs::CmdShutdown},
@@ -127,8 +129,11 @@ int main(int argc, char* argv[])
 
 	for (auto [tag, fn] : all_programs)
 	{
-		archive.add_program(std::move(fn), {tag});
+		src_progs.add_program(std::move(fn), {tag});
 	}
+
+	archive.add_datasource(src_basic);
+	archive.add_datasource(src_progs);
 
 	our_world.init_world();
 

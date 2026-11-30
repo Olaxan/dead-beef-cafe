@@ -9,7 +9,7 @@
 #include "host.h"
 #include "host_context.h"
 #include "internet.h"
-#include "file_archive.h"
+#include "archive.h"
 
 #include "person.h"
 #include "corp.h"

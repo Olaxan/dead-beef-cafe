@@ -2,7 +2,7 @@
 
 #include "users_mgr.h"
 #include "filesystem.h"
-#include "file_archive.h"
+#include "archive.h"
 #include "file.h"
 #include "proc.h"
 #include "os.h"
@@ -154,6 +154,8 @@ std::expected<std::string_view, std::error_condition> ProcFsApi::read(FileDescri
 
 std::expected<ProcessFn, std::error_condition> ProcFsApi::read_exe(FileDescriptor fd) const
 {
+	FileArchive& ar = get_archive();
+	
 	if (auto it = fd_table_.find(fd); it != fd_table_.end())
 	{
 		const OpenFileTablePair& pair = it->second;
@@ -162,10 +164,13 @@ std::expected<ProcessFn, std::error_condition> ProcFsApi::read_exe(FileDescripto
 		if (auto exp_file = fs.get(h))
 		{
 			File* file = exp_file.value();
-			FileArchive& ar = get_archive();
 			std::string_view data = file->get_view();
 
-			return ar.try_get_exec(data)
+			return ar.find_by_digest(data)
+			.and_then([&](ArHandle h)
+			{
+				return ar.try_get_as<ProcessFn>(h);
+			})
 			.transform([](ProcessFn func) -> std::expected<ProcessFn, std::error_condition>
 			{
 				return func;

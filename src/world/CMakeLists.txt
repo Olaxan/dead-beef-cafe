@@ -4,4 +4,4 @@
 # that can exist without the player's involvement.
 #--------------------------------------------------------------------------
 
-ADD_GAME_MODULE(world tech social services utils proto common)
+ADD_GAME_MODULE(world tech social services utils proto common tags archive)

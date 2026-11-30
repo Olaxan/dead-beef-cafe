@@ -36,7 +36,22 @@ void DatasourceFlatbuf::close()
 
 }
 
-std::string DatasourceFlatbuf::get_name()
+std::optional<std::u8string_view> DatasourceFlatbuf::get(SourceIdx idx) const
+{
+	if (not data_)
+		return std::nullopt;
+
+	if (idx < 0 || idx >= data_->parts()->size())
+		return std::nullopt;
+
+	const AssetDataItem* item = data_->parts()->Get(static_cast<int32_t>(idx));
+
+	return std::u8string_view(
+		reinterpret_cast<const char8_t*>(item->bytes()->data()),
+		item->bytes()->size());
+}
+
+std::string DatasourceFlatbuf::get_name() const
 {
 	return data_->name()->str();
 }

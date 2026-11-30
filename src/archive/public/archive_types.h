@@ -6,20 +6,22 @@
 #include <cstdint>
 #include <compare>
 
+using SourceIdx = int64_t;
+
 struct ArHandle
 {
 	ArHandle() = default;
 
 	ArHandle(Uid64 archive, int64_t h)
-	: archive_id(archive), handle(h) { }
+	: archive_id(archive), index(h) { }
 
 	Uid64 archive_id{0};
-	int64_t handle{-1};
+	SourceIdx index{-1};
 	auto operator <=> (const ArHandle&) const = default;
 
 	bool is_valid() const
 	{
-		return handle != -1;
+		return index != -1;
 	}
 };
 
@@ -28,11 +30,6 @@ struct std::hash<ArHandle>
 {
   	std::size_t operator()(const ArHandle& k) const
 	{
-    	return std::hash<Uid64>()(k.archive_id) ^ std::hash<uint64_t>()(k.handle);
+    	return std::hash<Uid64>()(k.archive_id) ^ std::hash<uint64_t>()(k.index);
 	}
-};
-
-struct ArPage
-{
-	std::string bytes;
 };

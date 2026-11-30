@@ -5,7 +5,7 @@
 #include "host_utils.h"
 #include "os.h"
 #include "os_basic.h"
-#include "file_archive.h"
+#include "archive.h"
 #include "filesystem_types.h"
 
 #include "CLI/CLI.hpp"
@@ -14,6 +14,7 @@
 #include <expected>
 
 #include <iso646.h>
+
 
 ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 {
@@ -26,35 +27,46 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 		co_return 1;
 	}
 
-	std::vector<std::string> tags = ar->get_all_program_tags();
-	std::vector<ArHandle> progs = ar->get_all_programs();
+	CLI::App app{"A utility for interacting with the global file archive."};
+	app.allow_windows_style_options(false);
+	app.require_subcommand(1);
 
-	proc.putln("Available programs: {}.", tags);
-
-	for (auto&& tag : tags)
+	struct FetchParams
 	{
-		auto data = ar->get_by_tag(tag)
-		.and_then([&](ArHandle h)
-		{	
-			return ar->try_get_bytes(h);
-		});
+		std::vector<std::string> tags;
+	} fetch_params;
 
-		if (data)
+	CLI::App* fetch = app.add_subcommand("fetch", "Get a file from the archive based on tags.");
+	fetch->add_option("TAGS", fetch_params.tags, "The tags to query for.")->required();
+
+	try
+	{
+		std::ranges::reverse(args);
+		args.pop_back();
+        app.parse(std::move(args));
+    }
+	catch(const CLI::ParseError& e)
+	{
+		int res = app.exit(e, proc.s_out, proc.s_err);
+        co_return res;
+    }
+
+	if (app.got_subcommand(fetch))
+	{
+		proc.putln("Querying archive for: {}.", fetch_params.tags);
+
+		auto data = ar->get_by_tags(fetch_params.tags, RequireTagMode::AnyOrdered)
+		.and_then([&](ArHandle h) -> std::optional<ArHandle>
 		{
-			FilePath path{std::format("/bin/{}", tag)};
-			std::ignore = fs.open(path, FileAccessFlags::Create | FileAccessFlags::ReadWriteExec)
-			.and_then([&](FileDescriptor fd) -> DescriptorResult
-			{
-				std::ignore = fs.write(fd, std::string(*data));
-				return fd;
-			})
-			.or_else([&](std::error_condition err) -> DescriptorResult
-			{
-				proc.errln("arget: {}.", err.message());
-				return std::unexpected(err);
-			});
-		}
+			proc.putln("Found matching archive entry '{}/{}'.", h.archive_id, h.index);
+			return h;
+		})
+		.or_else([&]() -> std::optional<ArHandle>
+		{
+			proc.warnln("No matches found.");
+			return std::nullopt;
+		});
 	}
 
-	co_return 1;
+	co_return 0;
 }

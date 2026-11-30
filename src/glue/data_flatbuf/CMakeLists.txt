@@ -1,5 +1,5 @@
 #--------------------------------------------------------------------------
-# fbssrc
+# FlatbufDatasource
 # A memory-mapped flatbuffers implementation for a DBC datasource
 # (i.e. an asset pack).
 #--------------------------------------------------------------------------

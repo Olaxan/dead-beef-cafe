@@ -4,4 +4,4 @@
 # hosts from a template in the DBC world.
 #--------------------------------------------------------------------------
 
-ADD_GAME_MODULE(JsonHostConfigurator tech flatbuffers_schemas)
+ADD_GAME_MODULE(JsonHostConfigurator tech flatbuffers_schemas archive)

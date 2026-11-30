@@ -1,6 +1,6 @@
 #pragma once
 
-#include "file_archive_types.h"
+#include "archive_types.h"
 
 #include <string>
 #include <sstream>
