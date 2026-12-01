@@ -18,9 +18,6 @@ SourceIdx DatasourcePrograms::add_program(ProcessFn&& func, std::vector<std::str
 	return out;
 }
 
-void DatasourcePrograms::open() { }
-void DatasourcePrograms::close() { }
-
 std::optional<ProcessFn> DatasourcePrograms::get(SourceIdx h) const
 {
 	if (auto it = execs_.find(h); it != execs_.end())
