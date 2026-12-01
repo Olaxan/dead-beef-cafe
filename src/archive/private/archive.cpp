@@ -33,7 +33,7 @@ std::optional<ArHandle> FileArchive::get_one_by_tags(std::span<const std::string
 	return std::nullopt;
 }
 
-std::optional<ArHandle> FileArchive::find_by_digest(std::u8string_view data) const
+std::optional<ArHandle> FileArchive::find_by_digest(std::string_view data) const
 {
 	for (auto&& src : sources_)
 	{
@@ -45,7 +45,7 @@ std::optional<ArHandle> FileArchive::find_by_digest(std::u8string_view data) con
 	return std::nullopt;
 }
 
-std::optional<std::u8string_view> FileArchive::try_get_bytes(ArHandle h) const
+std::optional<std::string_view> FileArchive::try_get_bytes(ArHandle h) const
 {
 	if (const SourceEntry* entry = get_entry_internal(h))
 	{

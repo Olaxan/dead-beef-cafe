@@ -30,7 +30,7 @@ DatasourceFlatbuf::OpenRetVal DatasourceFlatbuf::open(fs::path path)
 	return std::make_shared<DatasourceFlatbuf>(std::move(src));
 }
 
-std::optional<std::u8string_view> DatasourceFlatbuf::get(SourceIdx idx) const
+std::optional<std::string_view> DatasourceFlatbuf::get(SourceIdx idx) const
 {
 	if (not data_)
 		return std::nullopt;
@@ -40,17 +40,17 @@ std::optional<std::u8string_view> DatasourceFlatbuf::get(SourceIdx idx) const
 
 	const AssetDataItem* item = data_->parts()->Get(static_cast<int32_t>(idx));
 
-	return std::u8string_view(
-		reinterpret_cast<const char8_t*>(item->bytes()->data()),
+	return std::string_view(
+		reinterpret_cast<const char*>(item->bytes()->data()),
 		item->bytes()->size());
 }
 
-std::optional<SourceIdx> DatasourceFlatbuf::find_by_digest(std::u8string_view data) const
+std::optional<SourceIdx> DatasourceFlatbuf::find_by_digest(std::string_view data) const
 {
 	return digests_.find(data);
 }
 
-std::optional<std::u8string_view> DatasourceFlatbuf::get_bytes(SourceIdx idx) const
+std::optional<std::string_view> DatasourceFlatbuf::get_bytes(SourceIdx idx) const
 {
 	return get(idx);
 }
@@ -93,7 +93,7 @@ void DatasourceFlatbuf::generate_metadata()
 	for (std::size_t i = 0; i < data_->parts()->size(); ++i)
 	{
 		get(i)
-		.and_then([&](std::u8string_view view) -> std::optional<std::u8string_view>
+		.and_then([&](std::string_view view) -> std::optional<std::string_view>
 		{
 			digests_.add(view, i);
 			return view;

@@ -578,11 +578,11 @@ OpenFileTablePair FileSystem::open_file_entry(NodeIdx node, FileAccessFlags flag
 	assert(file);
 
 	file->get_link()
-	.and_then([&](const ArHandle& h) -> std::optional<std::u8string_view>
+	.and_then([&](const ArHandle& h) -> std::optional<std::string_view>
 	{
 		return get_archive().try_get_bytes(h);
 	})
-	.and_then([&](std::u8string_view view) -> std::optional<std::size_t>
+	.and_then([&](std::string_view view) -> std::optional<std::size_t>
 	{
 		return file->write(std::string{view.cbegin(), view.cend()});
 	});
@@ -601,7 +601,7 @@ void FileSystem::close_file_entry(OpenFileHandle h)
 
 		file->unlink();
 
-		get_archive().find_by_digest(file->get_view_u8())
+		get_archive().find_by_digest(file->get_view())
 		.and_then([&file](ArHandle h) -> std::optional<ArHandle>
 		{
 			file->set_link_and_clear(h);

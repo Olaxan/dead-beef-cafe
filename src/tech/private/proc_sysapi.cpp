@@ -136,7 +136,7 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 		auto&& prog = proc.fs.read_exe(fd);
 		if (not prog)
 		{
-			proc.errln("exec: no program entry point detected.");
+			proc.errln("exec: {}.", prog.error().message());
 			co_return 1;
 		}
 
@@ -250,7 +250,7 @@ Task<int32_t> ProcSysApi::exec(std::vector<std::string>&& args)
 		auto&& prog = proc.fs.read_exe(fd);
 		if (!prog)
 		{
-			proc.errln("exec: no program entry point detected.");
+			proc.errln("exec: {}.", prog.error().message());
 			co_return 1;
 		}
 

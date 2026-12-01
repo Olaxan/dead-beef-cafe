@@ -164,7 +164,7 @@ std::expected<ProcessFn, std::error_condition> ProcFsApi::read_exe(FileDescripto
 		if (auto exp_file = fs.get(h))
 		{
 			File* file = exp_file.value();
-			std::u8string_view data = file->get_view_u8();
+			std::string_view data = file->get_view();
 
 			return ar.find_by_digest(data)
 			.and_then([&](ArHandle h)

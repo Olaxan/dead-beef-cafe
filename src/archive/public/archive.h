@@ -41,9 +41,9 @@ public:
 	std::vector<ArHandle> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<ArHandle> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
-	std::optional<ArHandle> find_by_digest(std::u8string_view data) const;
+	std::optional<ArHandle> find_by_digest(std::string_view data) const;
 	
-	std::optional<std::u8string_view> try_get_bytes(ArHandle h) const;
+	std::optional<std::string_view> try_get_bytes(ArHandle h) const;
 
 protected:
 
@@ -68,6 +68,8 @@ inline Uid64 FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
 	);
 
 	source_map_[rand_id] = idx;
+
+	std::println("Installed datasource '{}' at {}.", name, rand_id);
 
 	return rand_id;
 }

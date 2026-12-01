@@ -123,6 +123,10 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 					{
 						return Var{std::in_place_type<ArHandle>, *opt_ar};
 					}
+					else
+					{
+						std::println(std::cerr, "Warning: no value found for tag {}!", tags);
+					}
 
 					return Var{};
 				}

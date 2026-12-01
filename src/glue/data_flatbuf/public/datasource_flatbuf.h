@@ -15,7 +15,7 @@ namespace fs = std::filesystem;
 
 struct AssetData;
 
-class DatasourceFlatbuf : public IDatasource<std::u8string_view>
+class DatasourceFlatbuf : public IDatasource<std::string_view>
 {
 public:
 
@@ -32,9 +32,9 @@ public:
 	std::vector<SourceIdx> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<SourceIdx> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
-	std::optional<std::u8string_view> get(SourceIdx idx) const override;
-	std::optional<SourceIdx> find_by_digest(std::u8string_view data) const override;
-	std::optional<std::u8string_view> get_bytes(SourceIdx h) const override;
+	std::optional<std::string_view> get(SourceIdx idx) const override;
+	std::optional<SourceIdx> find_by_digest(std::string_view data) const override;
+	std::optional<std::string_view> get_bytes(SourceIdx h) const override;
 
 protected:
 
@@ -43,7 +43,7 @@ protected:
 protected:
 
 	TagManager<SourceIdx> tags_;
-	DigestManager<std::u8string_view, SourceIdx> digests_;
+	DigestManager<std::string_view, SourceIdx> digests_;
 
 	mio::mmap_source view_;
 	const AssetData* data_;

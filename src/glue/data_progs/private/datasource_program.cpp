@@ -14,9 +14,10 @@ DatasourcePrograms::DatasourcePrograms(std::string name)
 SourceIdx DatasourcePrograms::add_program(ProcessFn&& func, std::vector<std::string>&& tags)
 {
 	SourceIdx out = ++idx_counter_;
-	std::u8string bytes = RandChars<std::mt19937, std::u8string>{}(2048);
+	std::string bytes = RandChars{}(2048);
 	digests_.add(bytes, out);
 	execs_.try_emplace(out, std::move(func), std::move(bytes));
+	tags_.add_tag_value(out, tags);
 	return out;
 }
 
@@ -28,7 +29,7 @@ std::optional<ProcessFn> DatasourcePrograms::get(SourceIdx h) const
 	return std::nullopt;
 }
 
-std::optional<std::u8string_view> DatasourcePrograms::get_bytes(SourceIdx h) const
+std::optional<std::string_view> DatasourcePrograms::get_bytes(SourceIdx h) const
 {
 	if (auto it = execs_.find(h); it != execs_.end())
 		return it->second.bytes;
@@ -51,7 +52,7 @@ std::optional<SourceIdx> DatasourcePrograms::get_one_by_tags(std::span<const std
 	return tags_.get_one_by_tags(tags, mode);
 }
 
-std::optional<SourceIdx> DatasourcePrograms::find_by_digest(std::u8string_view data) const
+std::optional<SourceIdx> DatasourcePrograms::find_by_digest(std::string_view data) const
 {
 	return digests_.find(data);
 }

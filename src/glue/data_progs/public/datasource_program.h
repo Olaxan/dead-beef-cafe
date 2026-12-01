@@ -13,7 +13,7 @@ class DatasourcePrograms : public IDatasource<ProcessFn>
 	struct ProgBytes
 	{
 		ProcessFn fn{nullptr};
-		std::u8string bytes;
+		std::string bytes;
 	};
 
 public:
@@ -28,16 +28,16 @@ public:
 	std::vector<SourceIdx> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<SourceIdx> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
-	std::optional<SourceIdx> find_by_digest(std::u8string_view data) const override;
+	std::optional<SourceIdx> find_by_digest(std::string_view data) const override;
 
 	std::optional<ProcessFn> get(SourceIdx handle) const override;
-	std::optional<std::u8string_view> get_bytes(SourceIdx h) const override;
+	std::optional<std::string_view> get_bytes(SourceIdx h) const override;
 
 protected:
 
 	SourceIdx idx_counter_{0};
 	TagManager<SourceIdx> tags_;
-	DigestManager<std::u8string_view, SourceIdx> digests_;
+	DigestManager<std::string_view, SourceIdx> digests_;
 
 	std::unordered_map<SourceIdx, ProgBytes> execs_;
 	std::string name_;
