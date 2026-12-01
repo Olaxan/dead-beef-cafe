@@ -13,9 +13,6 @@ class IDatasource : public IDatasourceBase
 {
 public:
 
-	virtual void open() = 0;
-	virtual void close() = 0;
-
 	virtual std::string get_name() const = 0;
 	
 	virtual std::optional<T> get(SourceIdx h) const = 0;

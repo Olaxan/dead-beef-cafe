@@ -33,7 +33,7 @@ public:
 	FileArchive();
 
 	template<typename T>
-	void add_datasource(std::shared_ptr<IDatasource<T>> source);
+	Uid64 add_datasource(std::shared_ptr<IDatasource<T>> source);
 
 	template<typename T>
 	std::optional<T> try_get_as(ArHandle h) const;
@@ -54,7 +54,7 @@ protected:
 };
 
 template<typename T>
-inline void FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
+inline Uid64 FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
 {
 	std::string name = source->get_name();
 	Uid64 rand_id = Uid64Generator::generate();
@@ -68,7 +68,7 @@ inline void FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
 
 	source_map_[rand_id] = idx;
 
-	std::println("Installed datapack '{}' at location {}.", name, idx);
+	return rand_id;
 }
 
 template<typename T>

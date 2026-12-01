@@ -4,7 +4,10 @@
 
 #include <mio/mmap.hpp>
 
+#include <memory>
 #include <filesystem>
+#include <expected>
+#include <system_error>
 
 namespace fs = std::filesystem;
 
@@ -14,17 +17,17 @@ class DatasourceFlatbuf : public IDatasource<std::u8string_view>
 {
 public:
 
-	DatasourceFlatbuf();
-
-	void init_from(fs::path path);
-
-	void open() override;
-	void close() override;
+	static std::expected<std::shared_ptr<DatasourceFlatbuf>, std::error_code> open(fs::path path);
 
 	std::string get_name() const override;
 
 	std::optional<std::u8string_view> get(SourceIdx idx) const override;
-
+	
+protected:
+	
+	DatasourceFlatbuf() = delete;
+	DatasourceFlatbuf(mio::mmap_source&& source);
+	
 	~DatasourceFlatbuf() = default;
 
 protected:

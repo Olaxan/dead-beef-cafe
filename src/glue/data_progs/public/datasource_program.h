@@ -19,15 +19,14 @@ public:
 
 	DatasourcePrograms();
 
-	void open() override;
-	void close() override;
-
 	SourceIdx add_program(ProcessFn&& func, std::vector<std::string>&& tags);
 
 	std::string get_name() const override;
 
 	std::optional<ProcessFn> get(SourceIdx handle) const override;
 	std::optional<std::u8string_view> get_bytes(SourceIdx h) const override;
+
+protected:
 
 	~DatasourcePrograms() = default;
 

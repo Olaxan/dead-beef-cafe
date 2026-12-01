@@ -82,8 +82,16 @@ int main(int argc, char* argv[])
 	auto&& archive = our_world.get_archive();
 
 	/* Create basic datasource*/
-	auto src_basic = std::make_shared<DatasourceFlatbuf>();
-	src_basic->init_from("assets/data.pack");
+	DatasourceFlatbuf::open("assets/data.pack")
+	.and_then([&archive](auto ptr) -> std::expected<Uid64, std::error_code>
+	{
+		return archive.add_datasource(ptr);
+	})
+	.or_else([](std::error_code err) -> std::expected<Uid64, std::error_code>
+	{
+		std::println("Failed to install datapack: {}.", err.message());
+		return err;
+	});
 
 	/* Create programs datasource */
 	auto src_progs = std::make_shared<DatasourcePrograms>();
@@ -132,7 +140,6 @@ int main(int argc, char* argv[])
 		src_progs.add_program(std::move(fn), {tag});
 	}
 
-	archive.add_datasource(src_basic);
 	archive.add_datasource(src_progs);
 
 	our_world.init_world();

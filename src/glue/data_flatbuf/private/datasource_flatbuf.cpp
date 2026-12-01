@@ -10,30 +10,21 @@
 
 #include <iso646.h>
 
-DatasourceFlatbuf::DatasourceFlatbuf() = default;
+DatasourceFlatbuf::DatasourceFlatbuf(mio::mmap_source&& source)
+	: view_(std::move(source)), data_(GetAssetData(view_.data())) 
+{ };
 
-void DatasourceFlatbuf::init_from(fs::path path)
+std::expected<std::shared_ptr<DatasourceFlatbuf>, std::error_code> DatasourceFlatbuf::open(fs::path path)
 {
+	mio::mmap_source src;
 	std::error_code error;
-	if (view_.map(path.string(), error); error)
+
+	if (src.map(path.string(), error); error)
 	{
-		std::println(std::cerr, "Failed to map {}!", path.string());
-		return;
+		return std::unexpected{std::move(error)};
 	}
 
-	std::println("Mapped asset data from '{}' ({} bytes).", path.string(), view_.size());
-
-	data_ = GetAssetData(view_.data());
-}
-
-void DatasourceFlatbuf::open()
-{
-
-}
-
-void DatasourceFlatbuf::close()
-{
-
+	return std::make_shared<DatasourceFlatbuf>(std::move(src));
 }
 
 std::optional<std::u8string_view> DatasourceFlatbuf::get(SourceIdx idx) const
