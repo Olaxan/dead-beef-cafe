@@ -31,7 +31,7 @@ FileSystem::FileSystem(OS* os)
 
 bool FileSystem::is_file(NodeIdx fid) const
 {
-	return fid == get_root() || files_.contains(fid);
+	return fid != get_root() && files_.contains(fid);
 }
 
 bool FileSystem::is_file(const FilePath& path) const
@@ -561,6 +561,7 @@ FileOpResult FileSystem::create_file(const FilePath& path, const CreateFileParam
 OpenFileTablePair FileSystem::open_file_entry(NodeIdx node, FileAccessFlags flags)
 {
 	OpenFileHandle h = get_handle();
+
 	auto [it, success] = open_files_.emplace(h, OpenFileTableEntry
 	{
 		.node = node,
@@ -619,6 +620,7 @@ std::expected<size_t, std::error_condition> FileSystem::write(OpenFileHandle h, 
 	{
 		OpenFileTableEntry& entry = it->second;
 		File* file = find(entry.node);
+		std::size_t size = data.size();
 	
 		if (not file)
 			return std::unexpected{std::error_condition{EIO, std::generic_category()}};
@@ -629,7 +631,7 @@ std::expected<size_t, std::error_condition> FileSystem::write(OpenFileHandle h, 
 		file->append(std::move(data));
 		file_set_modified_now(entry.node);
 
-		return data.size();
+		return size;
 	}
 
 	return std::unexpected(std::error_condition{EFAULT, std::generic_category()});

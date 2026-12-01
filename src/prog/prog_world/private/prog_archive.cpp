@@ -15,6 +15,14 @@
 
 #include <iso646.h>
 
+template<typename T, typename E>
+std::expected<T, E> to_expected(std::optional<T> opt, E error)
+{
+    if (opt)
+        return std::move(*opt);
+
+    return std::unexpected{std::move(error)};
+}
 
 ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 {
@@ -59,18 +67,27 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 
 		if (auto res = fs.open(path, FileAccessFlags::Create | FileAccessFlags::Write))
 		{
-			std::ignore = ar->try_get_bytes(h)
-			.transform([&](std::string_view bytes) -> std::expected<std::size_t, std::error_condition>
+			to_expected(ar->try_get_bytes(h), std::make_error_condition(std::errc::bad_address))
+			.and_then([&](std::string_view bytes) -> std::expected<std::size_t, std::error_condition>
 			{
-				return fs.write(*res, std::string(bytes))
-				.or_else([&](std::error_condition err) -> std::expected<std::size_t, std::error_condition>
-				{
-					proc.errln("Failed to write file: {}.", err.message());
-					return std::unexpected{err};
-				});
+				return fs.write(*res, std::string(bytes));
+			})
+			.and_then([&](std::size_t wrote) -> std::expected<std::size_t, std::error_condition>
+			{
+				proc.putln("Wrote {} bytes to {}.", wrote, path);
+				return wrote;
+			})
+			.or_else([&](std::error_condition err) -> std::expected<std::size_t, std::error_condition>
+			{
+				proc.errln("arget: {}.", err.message());
+				return std::unexpected{err};
 			});
 
 			fs.close(*res);
+		}
+		else
+		{
+			proc.errln("arget: {}: {}.", path, res.error().message());
 		}
 	};
 

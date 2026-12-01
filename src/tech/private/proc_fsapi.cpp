@@ -46,6 +46,11 @@ std::expected<FileDescriptor, std::error_condition> ProcFsApi::open(FilePath pat
 
 	if (NodeIdx fid = fs.get_fid(path))
 	{
+		if (fid == fs.get_root())
+		{
+			return std::unexpected(std::error_condition{EACCES, std::generic_category()});
+		}
+
 		/* The file exists -- check if we can read it. */
 		if (not check_permission(fid, flags))
 			return std::unexpected(std::error_condition{EACCES, std::generic_category()});

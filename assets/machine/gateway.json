@@ -438,6 +438,16 @@
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
+    },
+	{
+      "path": "/bin/gen",
+      "data_type": "Tagged",
+      "data": { "tags": ["gen"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
     }
   ]
 }
