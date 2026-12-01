@@ -83,7 +83,7 @@ int main(int argc, char* argv[])
 
 	/* Create basic datasource*/
 	DatasourceFlatbuf::open("assets/data.pack")
-	.and_then([&archive](auto ptr) -> std::expected<Uid64, std::error_code>
+	.and_then([&archive](auto&& ptr) -> std::expected<Uid64, std::error_code>
 	{
 		return archive.add_datasource(ptr);
 	})
@@ -144,16 +144,19 @@ int main(int argc, char* argv[])
 
 	our_world.init_world();
 
-	auto json_config = std::make_shared<DBC::JsonHostConfigurator>(archive);
-
-	json_config->load("assets/machine/gateway.json");
-
-	// HostManager& host_mgr = our_world.get_host_manager();
-	// host_mgr.register((json_config);
-
 	Host* client = HostUtils::create_host<BasicOS>(our_world, "Client");
 
-	json_config->configure(client);
+	DBC::JsonHostConfigurator::open(archive, "assets/machine/gateway.json")
+	.and_then([&](auto&& ptr) -> DBC::JsonHostConfigurator::OpenRetVal
+	{
+		ptr->configure(client);
+		return ptr;
+	})
+	.or_else([&](std::string err) -> DBC::JsonHostConfigurator::OpenRetVal
+	{
+		std::println("Failed to configure client: {}", err);
+		return std::unexpected{err};
+	});
 
 	OS& client_os = client->get_os();
 	FileSystem* client_fs = client_os.get_filesystem();

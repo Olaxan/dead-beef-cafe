@@ -6,14 +6,19 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 using namespace std::string_view_literals;
 
-template<typename URBG = std::mt19937>
+template<typename URBG = std::mt19937, typename String = std::string>
 class RandChars
 {
 public:
 	using seed_type = typename URBG::result_type;
+	using char_type = typename String::value_type;
+
+	static_assert(std::is_same_v<char_type, char> || std::is_same_v<char_type, char8_t>,
+		"RandChars supports std::string and std::u8string character types");
 
 	RandChars()
 		: rand_(make_engine()) { }
@@ -31,9 +36,9 @@ public:
 		rand_ = make_engine();
 	}
 
-	std::string get(std::size_t length)
+	String get(std::size_t length)
 	{
-		std::string result(length, '\0');
+		String result(length, char_type{});
 		std::uniform_int_distribution<std::size_t> distribution{0, charset_.size() - 1};
 
 		std::ranges::generate(result, [&]() 
@@ -44,7 +49,7 @@ public:
 		return result;
 	}
 
-	std::string operator ()(std::size_t length)
+	String operator ()(std::size_t length)
 	{
 		return get(length);
 	}
@@ -67,8 +72,17 @@ private:
 
 	URBG rand_;
 	
-	static constexpr std::string_view charset_ =
-		"0123456789"
-		"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-		"abcdefghijklmnopqrstuvwxyz"sv;
+	static constexpr std::basic_string_view<char_type> make_charset()
+	{
+		if constexpr (std::is_same_v<char_type, char8_t>)
+		{
+			return u8"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"sv;
+		}
+		else
+		{
+			return "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"sv;
+		}
+	}
+
+	static constexpr auto charset_ = make_charset();
 };

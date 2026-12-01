@@ -14,23 +14,22 @@
 #include <iso646.h>
 
 
-DBC::JsonHostConfigurator::JsonHostConfigurator(FileArchive& ar)
-: archive_(ar), parser_(std::make_unique<flatbuffers::Parser>())
+DBC::JsonHostConfigurator::JsonHostConfigurator(FileArchive& ar, std::unique_ptr<flatbuffers::Parser>&& parser)
+: archive_(ar), parser_(std::move(parser)), spec_(DBC::Host::GetOperatingSystemSpec(parser_->builder_.GetBufferPointer()))
 {
 	parser_->opts.strict_json = true;
 }
 
 DBC::JsonHostConfigurator::~JsonHostConfigurator() = default;
 
-void DBC::JsonHostConfigurator::load(fs::path path)
+std::expected<std::shared_ptr<DBC::JsonHostConfigurator>, std::string> DBC::JsonHostConfigurator::open(FileArchive& ar, fs::path path)
 {
 	using Schema = DBC::Host::OperatingSystemSpec::BinarySchema;
 
 	std::ifstream f{path};
 	if (not f)
 	{
-		std::println(std::cerr, "Failed to open file: '{}'.", path.string());
-		return;
+		return std::unexpected{std::format("Failed to open file '{}'.", path.string())};
 	}
 
 	const std::string json{
@@ -40,25 +39,22 @@ void DBC::JsonHostConfigurator::load(fs::path path)
 
 	if (f.bad())
 	{
-		std::println(std::cerr, "Failed to read input file: '{}'.", path.string());
-		return;
+		return std::unexpected{std::format("Failed to read input file: '{}'.", path.string())};
 	}
 
-	if (not parser_->Deserialize(Schema::data(), Schema::size()))
+	auto parser = std::make_unique<flatbuffers::Parser>();
+
+	if (not parser->Deserialize(Schema::data(), Schema::size()))
 	{
-		std::println(std::cerr, "Failed to load FlatBuffers schema: {}.", parser_->error_);
-		return;
+		return std::unexpected{std::format("Failed to load FlatBuffers schema: {}.", parser->error_)};
 	}
 
-	if (not parser_->ParseJson(json.c_str()))
+	if (not parser->ParseJson(json.c_str()))
 	{
-		std::println(std::cerr, "Failed to parse input file: {}.", parser_->error_);
-		return;
+		return std::unexpected{std::format("Failed to parse input file: {}.", parser->error_)};
 	}
 
-	std::println("Read OS template from {}.", path.string());
-
-	spec_ = DBC::Host::GetOperatingSystemSpec(parser_->builder_.GetBufferPointer());
+	return std::make_shared<DBC::JsonHostConfigurator>(ar, std::move(parser));
 }
 
 std::vector<std::string> flatten_tags(auto&& tags)

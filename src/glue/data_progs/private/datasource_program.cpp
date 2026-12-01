@@ -13,7 +13,7 @@ DatasourcePrograms::DatasourcePrograms() = default;
 SourceIdx DatasourcePrograms::add_program(ProcessFn&& func, std::vector<std::string>&& tags)
 {
 	SourceIdx out = ++idx_counter_;
-	std::string bytes = RandChars{}(2048);
+	std::u8string bytes = RandChars<std::mt19937, std::u8string>{}(2048);
 	execs_.try_emplace(out, std::move(func), std::move(bytes));
 	return out;
 }
