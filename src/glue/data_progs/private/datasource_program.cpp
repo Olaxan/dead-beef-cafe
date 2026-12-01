@@ -8,12 +8,14 @@
 
 #include <iso646.h>
 
-DatasourcePrograms::DatasourcePrograms() = default;
+DatasourcePrograms::DatasourcePrograms(std::string name) 
+: name_(std::move(name)) { }
 
 SourceIdx DatasourcePrograms::add_program(ProcessFn&& func, std::vector<std::string>&& tags)
 {
 	SourceIdx out = ++idx_counter_;
 	std::u8string bytes = RandChars<std::mt19937, std::u8string>{}(2048);
+	digests_.add(bytes, out);
 	execs_.try_emplace(out, std::move(func), std::move(bytes));
 	return out;
 }
@@ -36,7 +38,20 @@ std::optional<std::u8string_view> DatasourcePrograms::get_bytes(SourceIdx h) con
 
 std::string DatasourcePrograms::get_name() const
 {
-	return "Programs";
+	return name_;
 }
 
+std::vector<SourceIdx> DatasourcePrograms::get_by_tags(std::span<const std::string> tags, RequireTagMode mode) const
+{
+	return tags_.get_by_tags(tags, mode);
+}
 
+std::optional<SourceIdx> DatasourcePrograms::get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode) const
+{
+	return tags_.get_one_by_tags(tags, mode);
+}
+
+std::optional<SourceIdx> DatasourcePrograms::find_by_digest(std::u8string_view data) const
+{
+	return digests_.find(data);
+}

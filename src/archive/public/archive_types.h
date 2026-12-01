@@ -12,7 +12,7 @@ struct ArHandle
 {
 	ArHandle() = default;
 
-	ArHandle(Uid64 archive, int64_t h)
+	ArHandle(Uid64 archive, SourceIdx h)
 	: archive_id(archive), index(h) { }
 
 	Uid64 archive_id{0};

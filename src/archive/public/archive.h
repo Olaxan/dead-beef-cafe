@@ -38,9 +38,10 @@ public:
 	template<typename T>
 	std::optional<T> try_get_as(ArHandle h) const;
 
-	std::optional<ArHandle> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
+	std::vector<ArHandle> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
+	std::optional<ArHandle> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
-	std::optional<ArHandle> find_by_digest(std::string_view data) const;
+	std::optional<ArHandle> find_by_digest(std::u8string_view data) const;
 	
 	std::optional<std::u8string_view> try_get_bytes(ArHandle h) const;
 

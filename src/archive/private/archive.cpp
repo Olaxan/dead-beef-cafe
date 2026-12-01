@@ -8,11 +8,24 @@
 
 FileArchive::FileArchive() = default;
 
-std::optional<ArHandle> FileArchive::get_by_tags(std::span<const std::string> tags, RequireTagMode mode) const
+std::vector<ArHandle> FileArchive::get_by_tags(std::span<const std::string> tags, RequireTagMode mode) const
+{
+	std::vector<ArHandle> out;
+	for (auto&& src : sources_)
+	{
+		if (auto opt_idx = src.ptr->get_one_by_tags(tags, mode); opt_idx.has_value())
+		{
+			out.emplace_back(src.id, *opt_idx);
+		}
+	}
+	return out;
+}
+
+std::optional<ArHandle> FileArchive::get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode) const
 {
 	for (auto&& src : sources_)
 	{
-		if (auto opt_idx = src.ptr->get_by_tags(tags, mode); opt_idx.has_value())
+		if (auto opt_idx = src.ptr->get_one_by_tags(tags, mode); opt_idx.has_value())
 		{
 			return ArHandle{src.id, *opt_idx};
 		}
@@ -20,7 +33,7 @@ std::optional<ArHandle> FileArchive::get_by_tags(std::span<const std::string> ta
 	return std::nullopt;
 }
 
-std::optional<ArHandle> FileArchive::find_by_digest(std::string_view data) const
+std::optional<ArHandle> FileArchive::find_by_digest(std::u8string_view data) const
 {
 	for (auto&& src : sources_)
 	{

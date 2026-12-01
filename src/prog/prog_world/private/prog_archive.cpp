@@ -55,7 +55,7 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	{
 		proc.putln("Querying archive for: {}.", fetch_params.tags);
 
-		auto data = ar->get_by_tags(fetch_params.tags, RequireTagMode::AnyOrdered)
+		auto data = ar->get_one_by_tags(fetch_params.tags, RequireTagMode::Any)
 		.and_then([&](ArHandle h) -> std::optional<ArHandle>
 		{
 			proc.putln("Found matching archive entry '{}/{}'.", h.archive_id, h.index);

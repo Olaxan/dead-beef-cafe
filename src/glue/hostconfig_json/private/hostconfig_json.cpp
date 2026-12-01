@@ -119,7 +119,7 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 					auto&& data = file->data_as_Tagged();
 
 					auto tags = flatten_tags(data->tags());
-					if (auto opt_ar = archive_.get_by_tags(tags); opt_ar.has_value())
+					if (auto opt_ar = archive_.get_one_by_tags(tags); opt_ar.has_value())
 					{
 						return Var{std::in_place_type<ArHandle>, *opt_ar};
 					}

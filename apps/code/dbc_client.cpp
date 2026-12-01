@@ -20,7 +20,7 @@
 #include "soloud_impl.h"
 
 #include "datasource_flatbuf.h"
-#inlcude "datasource_program.h"
+#include "datasource_program.h"
 
 #include "hostconfig_json.h"
 
@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
 	auto&& archive = our_world.get_archive();
 
 	/* Create basic datasource*/
-	DatasourceFlatbuf::open("assets/data.pack")
+	std::ignore = DatasourceFlatbuf::open("assets/data.pack")
 	.and_then([&archive](auto&& ptr) -> std::expected<Uid64, std::error_code>
 	{
 		return archive.add_datasource(ptr);
@@ -90,11 +90,10 @@ int main(int argc, char* argv[])
 	.or_else([](std::error_code err) -> std::expected<Uid64, std::error_code>
 	{
 		std::println("Failed to install datapack: {}.", err.message());
-		return err;
+		return std::unexpected{err};
 	});
 
 	/* Create programs datasource */
-	auto src_progs = std::make_shared<DatasourcePrograms>();
 	std::vector<std::pair<std::string, ProcessFn>> all_programs = 
 	{
 		{"shutdown", Programs::CmdShutdown},
@@ -135,18 +134,20 @@ int main(int argc, char* argv[])
 		{"arget", Programs::CmdArchive}
 	};
 
+	auto src_progs = std::make_shared<DatasourcePrograms>("Default Programs");
+
 	for (auto [tag, fn] : all_programs)
 	{
-		src_progs.add_program(std::move(fn), {tag});
+		src_progs->add_program(std::move(fn), {tag});
 	}
 
-	archive.add_datasource(src_progs);
+	archive.add_datasource<ProcessFn>(src_progs);
 
 	our_world.init_world();
 
 	Host* client = HostUtils::create_host<BasicOS>(our_world, "Client");
 
-	DBC::JsonHostConfigurator::open(archive, "assets/machine/gateway.json")
+	std::ignore = DBC::JsonHostConfigurator::open(archive, "assets/machine/gateway.json")
 	.and_then([&](auto&& ptr) -> DBC::JsonHostConfigurator::OpenRetVal
 	{
 		ptr->configure(client);
