@@ -34,10 +34,12 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	struct FetchParams
 	{
 		std::vector<std::string> tags;
+		FilePath out_path;
 	} fetch_params;
 
 	CLI::App* fetch = app.add_subcommand("fetch", "Get a file from the archive based on tags.");
 	fetch->add_option("TAGS", fetch_params.tags, "The tags to query for.")->required();
+	fetch->add_option("-o,--output-file", fetch_params.out_path, "Where to download the queried file.");
 
 	try
 	{
@@ -51,6 +53,27 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
         co_return res;
     }
 
+	auto fetch_file = [&](ArHandle h, FilePath path)
+	{
+		path.make_absolute(proc.get_var("PWD"));
+
+		if (auto res = fs.open(path, FileAccessFlags::Create | FileAccessFlags::Write))
+		{
+			std::ignore = ar->try_get_bytes(h)
+			.transform([&](std::string_view bytes) -> std::expected<std::size_t, std::error_condition>
+			{
+				return fs.write(*res, std::string(bytes))
+				.or_else([&](std::error_condition err) -> std::expected<std::size_t, std::error_condition>
+				{
+					proc.errln("Failed to write file: {}.", err.message());
+					return std::unexpected{err};
+				});
+			});
+
+			fs.close(*res);
+		}
+	};
+
 	if (app.got_subcommand(fetch))
 	{
 		proc.putln("Querying archive for: {}.", fetch_params.tags);
@@ -59,6 +82,7 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 		.and_then([&](ArHandle h) -> std::optional<ArHandle>
 		{
 			proc.putln("Found matching archive entry '{}/{}'.", h.archive_id, h.index);
+			fetch_file(h, fetch_params.out_path);
 			return h;
 		})
 		.or_else([&]() -> std::optional<ArHandle>

@@ -132,6 +132,9 @@ void FilePath::substitute(std::string_view from, std::string_view to)
 
 void FilePath::make_absolute(std::string_view from_dir)
 {
+	if (is_absolute())
+		return;
+
 	if (from_dir.length() > 0)
 	{
 		path_ = std::format("{}/{}", from_dir, path_);

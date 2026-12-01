@@ -10,7 +10,7 @@
       "name": "VT-100 Animations",
       "path": "vt100",
       "type": "Animation",
-	  "tags": ["junk"]
+	  "tags": ["junk", "animation"]
     }
   ]
 }
