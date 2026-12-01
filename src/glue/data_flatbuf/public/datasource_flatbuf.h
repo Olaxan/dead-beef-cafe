@@ -28,6 +28,12 @@ public:
 	std::string get_name() const override;
 
 	std::optional<std::u8string_view> get(SourceIdx idx) const override;
+	std::optional<SourceIdx> find_by_digest(std::string_view data) const override;
+	std::optional<std::u8string_view> get_bytes(SourceIdx h) const override;
+
+protected:
+
+	void generate_metadata();
 	
 protected:
 

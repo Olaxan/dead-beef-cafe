@@ -67,9 +67,10 @@ int main(int argc, char* argv[])
 		return 1;
 	}
 
-	auto create_pack_content = [&builder, &params](fs::path path, bool recurse = false) -> std::vector<flatbuffers::Offset<AssetDataItem>>
+	std::vector<flatbuffers::Offset<AssetDataItem>> parts;
+	auto create_pack_content = [&builder, &params, &parts](fs::path path, bool recurse = false) -> std::vector<uint64_t>
 	{
-		std::vector<flatbuffers::Offset<AssetDataItem>> out;
+		std::vector<uint64_t> out;
 
 		auto opts = fs::directory_options::skip_permission_denied;
 		if (params.follow_symlinks)
@@ -125,7 +126,8 @@ int main(int argc, char* argv[])
 			
 			std::println("Packed '{}' ({} bytes).", entry_name, buffer.size());
 			
-			out.emplace_back(std::move(item));
+			out.emplace_back(static_cast<uint64_t>(parts.size()));
+			parts.emplace_back(std::move(item));
 		}
 
 		return out;
@@ -180,8 +182,9 @@ int main(int argc, char* argv[])
 		std::println("Created asset collection '{}'.", pack_name->str());
 	}
 
+	auto parts_offset = builder.CreateVector(parts);
 	auto collections_offset = builder.CreateVector(collections);
-	auto assets = CreateAssetData(builder, asset_name_offset, collections_offset);
+	auto assets = CreateAssetData(builder, asset_name_offset, parts_offset, collections_offset);
 
 	builder.Finish(assets);
 	

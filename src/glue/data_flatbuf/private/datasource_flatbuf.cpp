@@ -12,7 +12,9 @@
 
 DatasourceFlatbuf::DatasourceFlatbuf(mio::mmap_source&& source)
 	: view_(std::move(source)), data_(GetAssetData(view_.data())) 
-{ };
+{
+	generate_metadata();
+};
 
 std::expected<std::shared_ptr<DatasourceFlatbuf>, std::error_code> DatasourceFlatbuf::open(fs::path path)
 {
@@ -40,6 +42,24 @@ std::optional<std::u8string_view> DatasourceFlatbuf::get(SourceIdx idx) const
 	return std::u8string_view(
 		reinterpret_cast<const char8_t*>(item->bytes()->data()),
 		item->bytes()->size());
+}
+
+std::optional<SourceIdx> DatasourceFlatbuf::find_by_digest(std::string_view data) const
+{
+	return std::optional<SourceIdx>();
+}
+
+std::optional<std::u8string_view> DatasourceFlatbuf::get_bytes(SourceIdx h) const
+{
+	return std::optional<std::u8string_view>();
+}
+
+void DatasourceFlatbuf::generate_metadata()
+{
+	for (std::size_t i = 0; i < data_->collections()->size(); ++i)
+	{
+		
+	}
 }
 
 std::string DatasourceFlatbuf::get_name() const
