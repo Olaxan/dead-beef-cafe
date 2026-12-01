@@ -601,7 +601,7 @@ void FileSystem::close_file_entry(OpenFileHandle h)
 
 		file->unlink();
 
-		get_archive().find_by_digest(file->get_view())
+		get_archive().find_by_digest(file->get_view_u8())
 		.and_then([&file](ArHandle h) -> std::optional<ArHandle>
 		{
 			file->set_link_and_clear(h);

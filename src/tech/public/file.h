@@ -32,6 +32,7 @@ public:
 	std::size_t size() const;
 	
 	std::string_view get_view() const;
+	std::u8string_view get_view_u8() const;
 	std::stringstream get_stream() const;
 	const std::string& get_string() const;
 

@@ -85,7 +85,7 @@ int main(int argc, char* argv[])
 	std::ignore = DatasourceFlatbuf::open("assets/data.pack")
 	.and_then([&archive](auto&& ptr) -> std::expected<Uid64, std::error_code>
 	{
-		return archive.add_datasource(ptr);
+		return archive.add_datasource<std::u8string_view>(ptr);
 	})
 	.or_else([](std::error_code err) -> std::expected<Uid64, std::error_code>
 	{
