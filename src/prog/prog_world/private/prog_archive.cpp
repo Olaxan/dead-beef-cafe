@@ -67,7 +67,7 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 
 		if (auto res = fs.open(path, FileAccessFlags::Create | FileAccessFlags::Write))
 		{
-			to_expected(ar->try_get_bytes(h), std::make_error_condition(std::errc::bad_address))
+			std::ignore = to_expected(ar->try_get_bytes(h), std::make_error_condition(std::errc::bad_address))
 			.and_then([&](std::string_view bytes) -> std::expected<std::size_t, std::error_condition>
 			{
 				return fs.write(*res, std::string(bytes));

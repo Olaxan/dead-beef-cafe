@@ -187,6 +187,13 @@ int main(int argc, char* argv[])
 	auto assets = CreateAssetData(builder, asset_name_offset, parts_offset, collections_offset);
 
 	builder.Finish(assets);
+
+	std::error_code err;
+	if (fs::remove(params.output, err); err)
+	{
+		std::println("Failed to overwrite {}: {}.", params.output.string(), err.message());
+		return 1;
+	}
 	
 	std::ofstream out_stream{params.output, std::ofstream::out | std::ofstream::binary};
 
