@@ -5,20 +5,27 @@
 #include <system_error>
 #include <iostream>
 #include <print>
+#include <span>
+#include <utility>
 
 #include <iso646.h>
 
 DatasourcePrograms::DatasourcePrograms(std::string name) 
 : name_(std::move(name)) { }
 
-SourceIdx DatasourcePrograms::add_program(ProcessFn&& func, std::vector<std::string>&& tags)
+SourceIdx DatasourcePrograms::add_program(std::string_view name, ProcessFn&& func, std::span<const std::string> tags)
 {
 	SourceIdx out = ++idx_counter_;
 	std::string bytes = RandChars{}(2048);
 	digests_.add(bytes, out);
-	execs_.try_emplace(out, std::move(func), std::move(bytes));
+	execs_.try_emplace(out, std::string(name), std::move(func), std::move(bytes));
 	tags_.add_tag_value(out, tags);
 	return out;
+}
+
+SourceIdx DatasourcePrograms::add_program(std::string_view name, ProcessFn&& func, std::initializer_list<std::string> tags)
+{
+	return add_program(name, std::forward<ProcessFn>(func), std::span<const std::string>(tags.begin(), tags.size()));
 }
 
 std::optional<ProcessFn> DatasourcePrograms::get(SourceIdx h) const
@@ -37,7 +44,15 @@ std::optional<std::string_view> DatasourcePrograms::get_bytes(SourceIdx h) const
 	return std::nullopt;
 }
 
-std::string DatasourcePrograms::get_name() const
+std::optional<std::string_view> DatasourcePrograms::get_asset_name(SourceIdx h) const
+{
+	if (auto it = execs_.find(h); it != execs_.end())
+		return it->second.name;
+
+	return std::nullopt;
+}
+
+std::string_view DatasourcePrograms::get_source_name() const
 {
 	return name_;
 }

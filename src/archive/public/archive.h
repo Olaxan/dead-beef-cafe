@@ -44,6 +44,7 @@ public:
 	std::optional<ArHandle> find_by_digest(std::string_view data) const;
 	
 	std::optional<std::string_view> try_get_bytes(ArHandle h) const;
+	std::optional<std::string_view> try_get_name(ArHandle h) const;
 
 protected:
 
@@ -57,7 +58,7 @@ protected:
 template<typename T>
 inline Uid64 FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
 {
-	std::string name = source->get_name();
+	std::string_view name = source->get_source_name();
 	Uid64 rand_id = Uid64Generator::generate();
 	std::size_t idx = sources_.size();
 

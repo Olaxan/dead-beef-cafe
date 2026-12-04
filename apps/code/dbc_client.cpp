@@ -138,7 +138,7 @@ int main(int argc, char* argv[])
 
 	for (auto [tag, fn] : all_programs)
 	{
-		src_progs->add_program(std::move(fn), {tag});
+		src_progs->add_program(tag, std::move(fn), {tag});
 	}
 
 	archive.add_datasource<ProcessFn>(src_progs);

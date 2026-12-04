@@ -12,6 +12,7 @@
 
 #include <optional>
 #include <expected>
+#include <charconv>
 
 #include <iso646.h>
 
@@ -22,6 +23,31 @@ std::expected<T, E> to_expected(std::optional<T> opt, E error)
         return std::move(*opt);
 
     return std::unexpected{std::move(error)};
+}
+
+bool lexical_cast(const std::string& input, ArHandle& handle)
+{
+	std::string_view view{input};
+
+	auto plus = view.find('+');
+	if (plus == std::string_view::npos || view.find('+', plus + 1) != std::string_view::npos)
+		return false;
+
+	auto uid = Uid64::try_parse(view.substr(0, plus));
+	if (not uid)
+	{
+		std::println("ERROR: {}", uid.error().what());
+		return false;
+	}
+
+	std::string_view index_text = view.substr(plus + 1);
+	SourceIdx index;
+	auto [end, error] = std::from_chars(index_text.data(), index_text.data() + index_text.size(), index);
+	if (error != std::errc{} || end != index_text.data() + index_text.size())
+		return false;
+
+	handle = ArHandle{*uid, index};
+	return true;
 }
 
 ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
@@ -39,15 +65,25 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	app.allow_windows_style_options(false);
 	app.require_subcommand(1);
 
-	struct FetchParams
+	struct ListParams
 	{
 		std::vector<std::string> tags;
+		RequireTagMode tag_mode = RequireTagMode::All;
+	} list_params;
+
+	CLI::App* list = app.add_subcommand("list", "Get a file from the archive based on tags.");
+	list->add_option("TAGS", list_params.tags, "The tags to query for.")->required();
+	list->add_option("-m,--mode", list_params.tag_mode, "Whether to require all tags matched, or only some.")->capture_default_str();
+	
+	struct FetchParams
+	{
+		ArHandle handle;
 		FilePath out_path;
 	} fetch_params;
-
-	CLI::App* fetch = app.add_subcommand("fetch", "Get a file from the archive based on tags.");
-	fetch->add_option("TAGS", fetch_params.tags, "The tags to query for.")->required();
-	fetch->add_option("-o,--output-file", fetch_params.out_path, "Where to download the queried file.");
+	
+	CLI::App* fetch = app.add_subcommand("fetch", "Fetch a specific file from the archive.");
+	fetch->add_option("HANDLE", fetch_params.handle, "An asset handle pointing to the requested resource.")->mandatory();
+	fetch->add_option("-o,--output-file", fetch_params.out_path, "Where to download the queried file.")->mandatory();
 
 	try
 	{
@@ -91,22 +127,26 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 		}
 	};
 
+	if (app.got_subcommand(list))
+	{
+		proc.putln("Querying archive for: {}.", list_params.tags);
+
+		std::size_t c = 0;
+		for (auto h : ar->get_by_tags(list_params.tags))
+		{
+			proc.putln("{}: '{}' => {}+{}", c, ar->try_get_name(h).value_or("-"), h.archive_id, h.index);
+			++c;
+		}
+
+		if (c == 0)
+		{
+			proc.warnln("No files found.");
+		}
+	}
+
 	if (app.got_subcommand(fetch))
 	{
-		proc.putln("Querying archive for: {}.", fetch_params.tags);
-
-		auto data = ar->get_one_by_tags(fetch_params.tags, RequireTagMode::Any)
-		.and_then([&](ArHandle h) -> std::optional<ArHandle>
-		{
-			proc.putln("Found matching archive entry '{}/{}'.", h.archive_id, h.index);
-			fetch_file(h, fetch_params.out_path);
-			return h;
-		})
-		.or_else([&]() -> std::optional<ArHandle>
-		{
-			proc.warnln("No matches found.");
-			return std::nullopt;
-		});
+		fetch_file(fetch_params.handle, fetch_params.out_path);
 	}
 
 	co_return 0;

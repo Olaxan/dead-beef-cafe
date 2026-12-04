@@ -32,17 +32,11 @@ DatasourceFlatbuf::OpenRetVal DatasourceFlatbuf::open(fs::path path)
 
 std::optional<std::string_view> DatasourceFlatbuf::get(SourceIdx idx) const
 {
-	if (not data_)
-		return std::nullopt;
-
-	if (idx < 0 || idx >= data_->parts()->size())
-		return std::nullopt;
-
-	const AssetDataItem* item = data_->parts()->Get(static_cast<int32_t>(idx));
-
-	return std::string_view(
-		reinterpret_cast<const char*>(item->bytes()->data()),
-		item->bytes()->size());
+	if (const AssetDataItem* item = get_internal(idx))
+	{
+		return std::string_view(reinterpret_cast<const char*>(item->bytes()->data()), item->bytes()->size());
+	}
+	else return std::nullopt;
 }
 
 std::optional<SourceIdx> DatasourceFlatbuf::find_by_digest(std::string_view data) const
@@ -53,6 +47,15 @@ std::optional<SourceIdx> DatasourceFlatbuf::find_by_digest(std::string_view data
 std::optional<std::string_view> DatasourceFlatbuf::get_bytes(SourceIdx idx) const
 {
 	return get(idx);
+}
+
+std::optional<std::string_view> DatasourceFlatbuf::get_asset_name(SourceIdx h) const
+{
+	if (const AssetDataItem* item = get_internal(h))
+	{
+		return item->name()->string_view();
+	}
+	else return std::nullopt;
 }
 
 template<typename T>
@@ -73,6 +76,17 @@ std::vector<T> vectorise(auto&& buf)
 	}
 
 	return out;
+}
+
+const AssetDataItem* DatasourceFlatbuf::get_internal(SourceIdx idx) const
+{
+	if (not data_)
+		return nullptr;
+
+	if (idx < 0 || idx >= data_->parts()->size())
+		return nullptr;
+
+	return data_->parts()->Get(static_cast<int32_t>(idx));
 }
 
 void DatasourceFlatbuf::generate_metadata()
@@ -101,9 +115,9 @@ void DatasourceFlatbuf::generate_metadata()
 	}
 }
 
-std::string DatasourceFlatbuf::get_name() const
+std::string_view DatasourceFlatbuf::get_source_name() const
 {
-	return data_->name()->str();
+	return data_->name()->string_view();
 }
 
 std::vector<SourceIdx> DatasourceFlatbuf::get_by_tags(std::span<const std::string> tags, RequireTagMode mode) const

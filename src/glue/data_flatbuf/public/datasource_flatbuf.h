@@ -14,6 +14,7 @@
 namespace fs = std::filesystem;
 
 struct AssetData;
+struct AssetDataItem;
 
 class DatasourceFlatbuf : public IDatasource<std::string_view>
 {
@@ -27,7 +28,7 @@ public:
 
 	static OpenRetVal open(fs::path path);
 
-	std::string get_name() const override;
+	std::string_view get_source_name() const override;
 
 	std::vector<SourceIdx> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<SourceIdx> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
@@ -35,8 +36,11 @@ public:
 	std::optional<std::string_view> get(SourceIdx idx) const override;
 	std::optional<SourceIdx> find_by_digest(std::string_view data) const override;
 	std::optional<std::string_view> get_bytes(SourceIdx h) const override;
+	std::optional<std::string_view> get_asset_name(SourceIdx h) const override;
 
 protected:
+	
+	const AssetDataItem* get_internal(SourceIdx idx) const;
 
 	void generate_metadata();
 	

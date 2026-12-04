@@ -13,9 +13,9 @@ std::vector<ArHandle> FileArchive::get_by_tags(std::span<const std::string> tags
 	std::vector<ArHandle> out;
 	for (auto&& src : sources_)
 	{
-		if (auto opt_idx = src.ptr->get_one_by_tags(tags, mode); opt_idx.has_value())
+		for (SourceIdx idx : src.ptr->get_by_tags(tags, mode))
 		{
-			out.emplace_back(src.id, *opt_idx);
+			out.push_back(ArHandle{src.id, idx});
 		}
 	}
 	return out;
@@ -50,6 +50,16 @@ std::optional<std::string_view> FileArchive::try_get_bytes(ArHandle h) const
 	if (const SourceEntry* entry = get_entry_internal(h))
 	{
 		return entry->ptr->get_bytes(h.index);
+	}
+
+	return std::nullopt;
+}
+
+std::optional<std::string_view> FileArchive::try_get_name(ArHandle h) const
+{
+	if (const SourceEntry* entry = get_entry_internal(h))
+	{
+		return entry->ptr->get_asset_name(h.index);
 	}
 
 	return std::nullopt;

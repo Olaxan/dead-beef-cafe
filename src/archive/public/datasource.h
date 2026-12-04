@@ -12,8 +12,6 @@ template<typename T>
 class IDatasource : public IDatasourceBase
 {
 public:
-
-	virtual std::string get_name() const = 0;
 	
 	virtual std::optional<T> get(SourceIdx h) const = 0;
 

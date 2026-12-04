@@ -7,11 +7,13 @@
 #include "digest_mgr.h"
 
 #include <string>
+#include <span>
 
 class DatasourcePrograms : public IDatasource<ProcessFn>
 {
-	struct ProgBytes
+	struct ProgData
 	{
+		std::string name;
 		ProcessFn fn{nullptr};
 		std::string bytes;
 	};
@@ -21,9 +23,10 @@ public:
 	DatasourcePrograms(std::string name = "Programs");
 	~DatasourcePrograms() = default;
 
-	SourceIdx add_program(ProcessFn&& func, std::vector<std::string>&& tags);
+	SourceIdx add_program(std::string_view name, ProcessFn&& func, std::span<const std::string> tags);
+	SourceIdx add_program(std::string_view name, ProcessFn&& func, std::initializer_list<std::string> tags);
 
-	std::string get_name() const override;
+	std::string_view get_source_name() const override;
 
 	std::vector<SourceIdx> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<SourceIdx> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
@@ -32,6 +35,7 @@ public:
 
 	std::optional<ProcessFn> get(SourceIdx handle) const override;
 	std::optional<std::string_view> get_bytes(SourceIdx h) const override;
+	std::optional<std::string_view> get_asset_name(SourceIdx h) const override;
 
 protected:
 
@@ -39,7 +43,7 @@ protected:
 	TagManager<SourceIdx> tags_;
 	DigestManager<std::string_view, SourceIdx> digests_;
 
-	std::unordered_map<SourceIdx, ProgBytes> execs_;
+	std::unordered_map<SourceIdx, ProgData> execs_;
 	std::string name_;
 
 };
