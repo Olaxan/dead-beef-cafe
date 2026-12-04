@@ -2,7 +2,6 @@
 #include "uid64.h"
 #include "os.h"
 #include "host.h"
-#include "nic.h"
 #include "filesystem.h"
 #include "race_awaiter.h"
 #include "host_context.h"

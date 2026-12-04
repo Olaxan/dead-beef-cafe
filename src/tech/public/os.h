@@ -5,7 +5,6 @@
 #include "timer_awaiter.h"
 #include "net_types.h"
 #include "net_mgr.h"
-#include "device.h"
 #include "device_state.h"
 #include "session.h"
 #include "session_mgr.h"

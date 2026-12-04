@@ -68,10 +68,9 @@ int main(int argc, char* argv[])
 
 	Host* server = HostUtils::create_host<BasicOS>(our_world, "Server");
 
-	NIC* server_nic = server->get_device<NIC>();
 	OS& server_os = server->get_os();
 	NetManager* server_net_mgr = server_os.get_network_manager();
-	assert(server_nic && server_net_mgr);
+	assert(server_net_mgr);
 	
 	Address6 remote_addr = server_net_mgr->get_primary_ip();
 	

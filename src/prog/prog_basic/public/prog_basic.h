@@ -31,12 +31,6 @@ namespace Programs
 	ProcessTask CmdUserAdd(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdGroupAdd(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdUser(Proc& proc, std::vector<std::string> args);
-
-	/* Drivers */
-	ProcessTask InitCpu(Proc& proc, std::vector<std::string> args);
-	ProcessTask InitNet(Proc& proc, std::vector<std::string> args);
-	ProcessTask InitDisk(Proc& proc, std::vector<std::string> args);
-	ProcessTask InitProg(Proc& proc, std::vector<std::string> args);
 	
 	/* Services */
 	ProcessTask SrvNetRx(Proc& proc, std::vector<std::string> args);

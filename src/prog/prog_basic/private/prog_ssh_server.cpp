@@ -1,7 +1,6 @@
 #include "prog_basic.h"
 
 #include "os.h"
-#include "device.h"
 #include "net_types.h"
 #include "filesystem.h"
 

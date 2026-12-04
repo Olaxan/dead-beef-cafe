@@ -3,12 +3,8 @@
 #include "os.h"
 #include "host.h"
 #include "world.h"
-#include "device.h"
-#include "disk.h"
 #include "file.h"
 #include "filesystem.h"
-#include "cpu.h"
-#include "nic.h"
 #include "uid64.h"
 
 #include <concepts>
@@ -26,9 +22,6 @@ namespace HostUtils
 	template<std::derived_from<OS> T_OS>
 	void prepare_host(World& world, Host& host)
 	{
-		host.create_device<Disk>(500);
-		host.create_device<CPU>(1.5f);
-		host.create_device<NIC>(100.f);
 		create_os<T_OS>(world, host);
 	}
 

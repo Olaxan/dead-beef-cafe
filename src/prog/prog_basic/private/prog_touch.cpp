@@ -1,7 +1,5 @@
 #include "prog_basic.h"
 
-#include "device.h"
-#include "disk.h"
 #include "filesystem.h"
 
 #include "CLI/CLI.hpp"

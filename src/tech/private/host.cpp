@@ -3,12 +3,8 @@
 #include "game_srv.h"
 #include "task.h"
 #include "proc.h"
-#include "device.h"
-#include "disk.h"
 #include "file.h"
 #include "filesystem.h"
-#include "cpu.h"
-#include "nic.h"
 #include "os.h"
 
 #include "proto/host.pb.h"
@@ -49,9 +45,6 @@ bool Host::start_host()
 
     state_ = DeviceState::Starting;
 
-    for (auto& device : devices_)
-        device->start_device(this);
-
     if (os_)
     {
         os_->start_os();
@@ -71,13 +64,7 @@ bool Host::shutdown_host()
     if (state_ == DeviceState::PoweredOff)
         return false;
 
-    state_ = DeviceState::Stopping;
-
-    for (auto& device : devices_)
-        device->shutdown_device(this);
-
-    state_ = DeviceState::PoweredOn;
-
+    state_ = DeviceState::PoweredOff;
     return true;
 }
 

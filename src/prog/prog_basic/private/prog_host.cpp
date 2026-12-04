@@ -1,6 +1,5 @@
 #include "prog_basic.h"
 
-#include "device.h"
 #include "net_types.h"
 #include "filesystem.h"
 
@@ -17,12 +16,6 @@
 #include <chrono>
 #include <format>
 
-
-ProcessTask Programs::InitProg(Proc& proc, std::vector<std::string> args)
-{
-	OS& os = *proc.owning_os;
-	co_return 0;
-}
 
 ProcessTask Programs::CmdBoot(Proc& proc, std::vector<std::string> args)
 {

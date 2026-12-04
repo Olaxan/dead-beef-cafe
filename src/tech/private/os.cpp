@@ -2,8 +2,6 @@
 
 #include "host.h"
 #include "proc.h"
-#include "nic.h"
-#include "disk.h"
 #include "filesystem.h"
 
 #include "game_srv.h"

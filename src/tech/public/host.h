@@ -1,6 +1,5 @@
 #pragma once
 
-#include "device.h"
 #include "os.h"
 #include "host_context.h"
 
@@ -35,42 +34,7 @@ public:
 	bool start_host();
 	bool shutdown_host();
 
-	auto& get_devices() const { return devices_; }
-
 	Uid64 get_uid() const { return context_.uid; }
-
-	template<std::derived_from<Device> T, typename ...Args>
-	T& create_device(Args&& ...args)
-	{
-		return static_cast<T&>(*devices_.emplace_back(std::make_unique<T>(std::forward<Args>(args)...)));
-	}
-
-	/* Gets the first registered device that matches the specified type. */
-	template <std::derived_from<Device> T>
-	T* get_device() const
-	{
-		for (auto& dev : devices_)
-		{
-			if (T* cast = dynamic_cast<T*>(dev.get()))
-				return cast;
-		}
-
-		return nullptr;
-	}
-
-	/* Gets a list of devices matching the specified type. */
-	template <std::derived_from<Device> T>
-	std::vector<T*> get_devices_of_type() const
-	{
-		std::vector<T*> out;
-		for (auto& dev : devices_)
-		{
-			if (T* cast = dynamic_cast<T*>(dev.get()))
-				out.push_back(cast);
-		}
-
-		return out;
-	}
 
 	void set_os(std::unique_ptr<OS>&& os);
 
@@ -84,7 +48,6 @@ private:
 
 	std::string hostname_ = {};
 	std::unique_ptr<OS> os_{nullptr};
-	std::vector<std::unique_ptr<Device>> devices_{};
 	DeviceState state_{DeviceState::PoweredOff};
 
 };

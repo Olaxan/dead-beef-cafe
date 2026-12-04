@@ -3,7 +3,6 @@
 #include "addr.h"
 #include "msg_queue.h"
 #include "net_types.h"
-#include "link_awaiter.h"
 #include "task.h"
 
 #include "proto/ip_packet.pb.h"

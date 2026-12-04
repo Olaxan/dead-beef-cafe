@@ -5,7 +5,6 @@
 #include "host.h"
 #include "os.h"
 #include "uid64.h"
-#include "nic.h"
 #include "net_mgr.h"
 
 #include "CLI/CLI.hpp"
