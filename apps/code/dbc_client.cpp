@@ -130,7 +130,7 @@ int main(int argc, char* argv[])
 		{"host", Programs::CmdDbcServer},
 		{"save", Programs::CmdSave},
 		{"load", Programs::CmdLoad},
-		{"gen", Programs::CmdGen},
+		{"world", Programs::CmdWorld},
 		{"arget", Programs::CmdArchive}
 	};
 
