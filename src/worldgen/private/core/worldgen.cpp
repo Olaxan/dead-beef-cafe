@@ -1,5 +1,13 @@
-#include "worldgen.h"
+#include "core/worldgen.h"
 
-WorldGen::WorldGen()
+void WorldGenerator::mock()
 {
+	GenerationConfig cfg{
+		
+	};
+}
+
+void WorldGenerator::generate(World& world)
+{
+
 }
