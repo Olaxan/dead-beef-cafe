@@ -50,44 +50,52 @@ void WorldGenerator::setup()
 	registry_.register_handler("business", std::make_unique<CorpGenerator>());
 }
 
+void WorldGenerator::generate(WorldData& world)
+{
+	GenerationContext ctx
+	{
+		.caller_tag = "generator",
+		.world = world,
+		.config = config_,
+	};
+
+	for (auto&& step : config_.steps)
+	{
+		process_step(step, ctx);
+	}
+}
+
 std::size_t random_interval(const SizeInterval& i)
 {
 	return i.high();
 }
 
-void WorldGenerator::generate(WorldData& world)
+void WorldGenerator::process_step(const GenerationStep& step, GenerationContext& context)
 {
-	GenerationContext ctx
+	std::println("Generating '{}' with handler id '{}' (called by '{}').", step.name, step.handler, context.caller_tag);
+
+	const IGenerationHandler* handler = registry_.find(step.handler);
+
+	if (handler == nullptr)
 	{
-		.world = world,
-		.config = config_,
-	};
+		std::println(std::cerr, "Unable to locate generation handler '{}'.", step.handler);
+		return;
+	}
 
-	auto process_step = [&](this auto& self, const GenerationStep& step)
+	std::size_t max_inst = random_interval(step.instances);
+	for (std::size_t i = 0; i < max_inst; ++i)
 	{
-		std::println("Generating '{}' with handler id '{}'.", step.name, step.handler);
+		handler->generate(context);
 
-		const IGenerationHandler* handler = registry_.find(step.handler);
+		GenerationContext substep_ctx{
+			.caller_tag = step.handler,
+			.world = context.world,
+			.config = context.config
+		};
 
-		if (handler == nullptr)
+		for (auto&& substep : step.substeps)
 		{
-			std::println(std::cerr, "Unable to locate generation handler '{}'.", step.handler);
-			return;
+			process_step(substep, substep_ctx);
 		}
-
-		std::size_t max_inst = random_interval(step.instances);
-		for (std::size_t i = 0; i < max_inst; ++i)
-		{
-			handler->generate(ctx);
-			for (auto&& substep : step.substeps)
-			{
-				self(substep);
-			}
-		}
-	};
-
-	for (auto&& step : config_.steps)
-	{
-		process_step(step);
 	}
 }
