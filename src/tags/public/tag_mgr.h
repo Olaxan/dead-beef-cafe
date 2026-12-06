@@ -21,8 +21,11 @@ public:
 
 	void add_tag_value(T val, const TagT tag);
 	void add_tag_value(T val, std::span<const TagT> tags);
-	void add_tag_value(std::function<T()> source, const TagT tag);
-	void add_tag_value(std::function<T()> source, std::span<const TagT> tags);
+	void add_tag_value(T val, std::initializer_list<TagT> tags);
+
+	void add_tag_source(std::function<T()> source, const TagT tag);
+	void add_tag_source(std::function<T()> source, std::span<const TagT> tags);
+	void add_tag_source(std::function<T()> source, std::initializer_list<TagT> tags);
 
 	std::vector<T> get_by_tags(std::span<const TagT> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<T> get_one_by_tags(std::span<const TagT> tags, RequireTagMode mode = RequireTagMode::All) const override;
@@ -69,7 +72,13 @@ inline void TagManager<T, TagT>::add_tag_value(T val, std::span<const TagT> tags
 }
 
 template<typename T, typename TagT>
-inline void TagManager<T, TagT>::add_tag_value(std::function<T()> source, const TagT tag)
+inline void TagManager<T, TagT>::add_tag_value(T val, std::initializer_list<TagT> tags)
+{
+	add_tag_value(std::move(val), std::span<const TagT>(tags.begin(), tags.size()));
+}
+
+template<typename T, typename TagT>
+inline void TagManager<T, TagT>::add_tag_source(std::function<T()> source, const TagT tag)
 {
 	std::size_t index = data_.size();
 	data_.emplace_back(std::in_place_type<std::function<T()>>, std::move(source));
@@ -77,7 +86,7 @@ inline void TagManager<T, TagT>::add_tag_value(std::function<T()> source, const 
 }
 
 template<typename T, typename TagT>
-inline void TagManager<T, TagT>::add_tag_value(std::function<T()> source, std::span<const TagT> tags)
+inline void TagManager<T, TagT>::add_tag_source(std::function<T()> source, std::span<const TagT> tags)
 {
 	std::size_t index = data_.size();
 	data_.emplace_back(std::in_place_type<std::function<T()>>, std::move(source));
@@ -86,6 +95,12 @@ inline void TagManager<T, TagT>::add_tag_value(std::function<T()> source, std::s
 	{
 		lookup_[tag].emplace(index);
 	}
+}
+
+template<typename T, typename TagT>
+inline void TagManager<T, TagT>::add_tag_source(std::function<T()> source, std::initializer_list<TagT> tags)
+{
+	add_tag_source(std::move(source), std::span<const TagT>(tags.begin(), tags.size()));
 }
 
 template<typename T, typename TagT>

@@ -1,6 +1,7 @@
 #pragma once
 
-#include "core/gen_registry.h"
+#include "core/gen_handler_registry.h"
+#include "core/gen_country_registry.h"
 #include "core/gen_config.h"
 #include "world_data.h"
 
@@ -20,7 +21,8 @@ public:
 
 private:
 
-    GenerationRegistry registry_;
+    GenerationHandlerRegistry handlers_;
+    GenerationCountryRegistry countries_;
     GenerationConfig config_;
 
 };

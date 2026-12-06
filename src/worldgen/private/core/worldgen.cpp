@@ -37,6 +37,21 @@ void WorldGenerator::mock()
 		}
 	};
 
+	TagManager<std::string> swedish_names;
+	swedish_names.add_tag_source([]() -> std::string {
+		return "Johan";
+	}, {"first_name", "prefix", "given_name"});
+
+	swedish_names.add_tag_source([]() -> std::string {
+		return "Johansson";
+	}, {"last_name", "suffix", "surname"});
+
+	countries_.add_country({
+		.name = "Sweden",
+		.locale_tag = "sv-SE",
+		.language_tag = "swedish"
+	});
+
 	config_  = GenerationConfig {
 		.steps = std::move(steps)
 	};
@@ -44,10 +59,10 @@ void WorldGenerator::mock()
 
 void WorldGenerator::setup()
 {
-	registry_.register_handler("country", std::make_unique<CountryGenerator>());
-	registry_.register_handler("person", std::make_unique<PersonGenerator>());
-	registry_.register_handler("host", std::make_unique<HostGenerator>());
-	registry_.register_handler("business", std::make_unique<CorpGenerator>());
+	handlers_.register_handler("country", std::make_unique<CountryGenerator>());
+	handlers_.register_handler("person", std::make_unique<PersonGenerator>());
+	handlers_.register_handler("host", std::make_unique<HostGenerator>());
+	handlers_.register_handler("business", std::make_unique<CorpGenerator>());
 }
 
 void WorldGenerator::generate(WorldData& world)
@@ -57,6 +72,7 @@ void WorldGenerator::generate(WorldData& world)
 		.caller_tag = "generator",
 		.world = world,
 		.config = config_,
+		.countries = countries_
 	};
 
 	for (auto&& step : config_.steps)
@@ -74,7 +90,7 @@ void WorldGenerator::process_step(const GenerationStep& step, GenerationContext&
 {
 	std::println("Generating '{}' with handler id '{}' (called by '{}').", step.name, step.handler, context.caller_tag);
 
-	const IGenerationHandler* handler = registry_.find(step.handler);
+	const IGenerationHandler* handler = handlers_.find(step.handler);
 
 	if (handler == nullptr)
 	{
@@ -90,7 +106,8 @@ void WorldGenerator::process_step(const GenerationStep& step, GenerationContext&
 		GenerationContext substep_ctx{
 			.caller_tag = step.handler,
 			.world = context.world,
-			.config = context.config
+			.config = context.config,
+			.countries = context.countries
 		};
 
 		for (auto&& substep : step.substeps)

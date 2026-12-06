@@ -9,5 +9,5 @@ struct GenerationContext
     //class Random& random;
     struct GenerationConfig& config;
     //class NameGenerator& names;
-    //class CountryRegistry& countries;
+    class GenerationCountryRegistry& countries;
 };

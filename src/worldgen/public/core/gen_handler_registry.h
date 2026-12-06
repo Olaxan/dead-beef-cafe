@@ -7,12 +7,12 @@
 
 class IGenerationHandler;
 
-class GenerationRegistry
+class GenerationHandlerRegistry
 {
 public:
 
-    GenerationRegistry();
-    ~GenerationRegistry();
+    GenerationHandlerRegistry();
+    ~GenerationHandlerRegistry();
 
     void register_handler(std::string name, std::unique_ptr<IGenerationHandler>&& handler);
 

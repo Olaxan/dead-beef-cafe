@@ -8,6 +8,7 @@
 void CountryGenerator::generate(GenerationContext& context) const
 {
 	GenerationConfig& cfg = context.config;
+	WorldData& data = context.world;
 
 	std::println("Generate country.");
 }
