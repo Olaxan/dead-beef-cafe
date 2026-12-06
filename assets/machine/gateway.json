@@ -440,9 +440,9 @@
       "perm_users": 5
     },
 	{
-      "path": "/bin/gen",
+      "path": "/bin/world",
       "data_type": "Tagged",
-      "data": { "tags": ["gen"] },
+      "data": { "tags": ["world"] },
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,

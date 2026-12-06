@@ -9,6 +9,7 @@ class WorldGenerator
 public:
 
     void mock();
+    void setup();
     void generate(WorldData& world);
 
 private:

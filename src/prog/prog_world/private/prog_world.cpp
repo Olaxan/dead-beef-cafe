@@ -74,10 +74,12 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
         co_return res;
     }
 
+	auto data = std::make_unique<WorldData>();
+
 	WorldGenerator gen;
 	gen.mock();
-
-
+	gen.setup();
+	gen.generate(*data.get()); 
 
 	co_return 0;
 }

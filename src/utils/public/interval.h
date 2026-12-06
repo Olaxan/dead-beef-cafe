@@ -4,7 +4,9 @@
 #include <exception>
 #include <utility>
 #include <stdexcept>
+#include <algorithm>
 #include <cstdint>
+#include <array>
 
 #include <iso646.h>
 
@@ -13,7 +15,17 @@ class Interval
 {
 public:
 
-	Interval(T lo, T hi) : has_value_(true), lo_(lo), hi_(hi) { };
+	Interval(T lo, T hi) : has_value_(true), lo_(lo), hi_(hi) 
+	{
+		enforce_invariant();
+	};
+	Interval(std::initializer_list<T> init)
+	{
+		if (init.size() != 2) throw std::invalid_argument("interval takes two parameters");
+		has_value_ = true;
+		std::ranges::copy(init, arr_.begin());
+		enforce_invariant();
+	}
 	~Interval() = default;
 	Interval(Interval const&) = default;
 	Interval(Interval&& z)
@@ -46,9 +58,15 @@ protected:
 private:
 
 	bool has_value_;
-	T lo_;
-	T hi_;
-
+	union 
+	{
+		std::array<T, 2> arr_;
+		struct
+		{
+			T lo_;
+			T hi_;
+		};
+	};
 };
 
 using Int32Interval = Interval<int32_t>;

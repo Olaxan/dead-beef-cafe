@@ -3,8 +3,11 @@
 #include "core/gen_context.h"
 #include "core/gen_config.h"
 
+#include <print>
+
 void CountryGenerator::generate(GenerationContext& context) const
 {
 	GenerationConfig& cfg = context.config;
-	
+
+	std::println("Generate country.");
 }

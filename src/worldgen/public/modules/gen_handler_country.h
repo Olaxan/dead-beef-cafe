@@ -5,8 +5,6 @@
 class CountryGenerator : public IGenerationHandler
 {
 public:
-
-	CountryGenerator();
-
 	void generate(GenerationContext& context) const override;
+	
 };

@@ -11,6 +11,7 @@ struct GenerationStep
 	std::string handler;
 	std::string phase;
 	SizeInterval instances;
+	std::vector<GenerationStep> substeps;
 };
 
 struct GenerationConfig
