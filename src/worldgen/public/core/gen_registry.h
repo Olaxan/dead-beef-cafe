@@ -11,9 +11,12 @@ class GenerationRegistry
 {
 public:
 
-    void register_handler(std::string name, std::unique_ptr<IGenerationHandler> handler);
+    GenerationRegistry();
+    ~GenerationRegistry();
 
-    IGenerationHandler* find(std::string_view name) const;
+    void register_handler(std::string name, std::unique_ptr<IGenerationHandler>&& handler);
+
+    const IGenerationHandler* find(std::string_view name) const;
 
 private:
 

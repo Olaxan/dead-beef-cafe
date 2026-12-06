@@ -1,10 +1,10 @@
 #pragma once
 
-struct WorldGenerationContext
+struct GenerationContext
 {
-    class World& world;
-    class Random& random;
-    class GenerationConfig& config;
-    class NameGenerator& names;
-    class CountryRegistry& countries;
+    struct WorldData& world;
+    //class Random& random;
+    struct GenerationConfig& config;
+    //class NameGenerator& names;
+    //class CountryRegistry& countries;
 };

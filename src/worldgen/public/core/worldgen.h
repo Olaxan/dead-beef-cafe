@@ -2,14 +2,14 @@
 
 #include "core/gen_registry.h"
 #include "core/gen_config.h"
-#include "world.h"
+#include "world_data.h"
 
 class WorldGenerator
 {
 public:
 
     void mock();
-    void generate(World& world);
+    void generate(WorldData& world);
 
 private:
 

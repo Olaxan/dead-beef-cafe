@@ -1,9 +1,11 @@
 #pragma once
 
+struct GenerationContext;
+
 class IGenerationHandler
 {
 public:
     virtual ~IGenerationHandler() = default;
 
-    virtual void generate(const GenModule& module, GenerationContext& context) = 0;
+    virtual void generate(GenerationContext& context) const = 0;
 };

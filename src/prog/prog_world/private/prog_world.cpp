@@ -5,6 +5,7 @@
 #include "host_utils.h"
 #include "os.h"
 #include "os_basic.h"
+#include "core/worldgen.h"
 
 #include <ftxui/dom/elements.hpp>
 #include <ftxui/screen/screen.hpp>
@@ -72,6 +73,11 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 		int res = app.exit(e, proc.s_out, proc.s_err);
         co_return res;
     }
+
+	WorldGenerator gen;
+	gen.mock();
+
+
 
 	co_return 0;
 }
