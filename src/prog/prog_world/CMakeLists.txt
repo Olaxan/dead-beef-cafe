@@ -4,4 +4,4 @@
 # that can exist without the player's involvement.
 #--------------------------------------------------------------------------
 
-ADD_GAME_MODULE(progworld world worldgen term basicos progutils flatbuffers_schemas)
+ADD_GAME_MODULE(progworld world worldgen term progutils flatbuffers_schemas)
