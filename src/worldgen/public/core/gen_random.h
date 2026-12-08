@@ -34,10 +34,10 @@ protected:
 template<std::integral T>
 inline T GenerationRandom::get_between(T lo, T hi)
 {
-	assert(lo < hi && "Invalid random range.");
+	assert(not (lo > hi) && "Invalid random range.");
 
-	if (lo == 0 && hi == 0)
-		return 0;
+	if (lo == hi)
+		return lo;
 
 	std::uniform_int_distribution<T> dist{lo, hi};
 	return dist(gen_);
