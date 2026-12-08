@@ -5,7 +5,7 @@
 struct GenerationContext
 {
     struct WorldData& world;
-    //class Random& random;
     struct GenerationConfig& config;
+    class GenerationRandom& random;
     class GenerationCountryRegistry& countries;
 };

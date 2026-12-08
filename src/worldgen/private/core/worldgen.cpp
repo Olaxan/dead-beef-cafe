@@ -3,6 +3,7 @@
 #include "core/gen_context.h"
 #include "core/gen_config.h"
 #include "core/gen_scope.h"
+#include "core/gen_random.h"
 
 #include "modules/gen_handler_corp.h"
 #include "modules/gen_handler_person.h"
@@ -40,10 +41,13 @@ void WorldGenerator::generate(WorldData& world)
 {
 	using namespace std::string_view_literals;
 
+	auto root_random = GenerationRandom{config_.seed};
+
 	GenerationContext root_ctx
 	{
 		.world = world,
 		.config = config_,
+		.random = root_random,
 		.countries = countries_
 	};
 
@@ -53,11 +57,6 @@ void WorldGenerator::generate(WorldData& world)
 	{
 		process_step(step, root_ctx, root_scope);
 	}
-}
-
-std::size_t random_interval(const SizeInterval& i)
-{
-	return i.high();
 }
 
 void WorldGenerator::process_step(const GenerationStep& step, const GenerationContext& context, GenerationScope& scope)
@@ -80,7 +79,7 @@ void WorldGenerator::process_step(const GenerationStep& step, const GenerationCo
 			process_step(substep, context, selected_scope);
 	};
 
-	const auto count = random_interval(step.instances);
+	const auto count = context.random.get_between(step.instances);
 
 	switch (step.scope)
 	{

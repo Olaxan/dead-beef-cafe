@@ -21,8 +21,8 @@ void PersonGenerator::generate(const GenerationContext& context, GenerationScope
 	scope.person_in_scope = id;
 
 	Person p{
-		.forename = scope.tagged_data.get_one_by_tags({"person"s, "given_name"s}).value_or("Anonymous"),
-		.surname = scope.tagged_data.get_one_by_tags({"person"s, "family_name"s}).value_or("Ghost"),
+		.forename = scope.tagged_data.get_one_by_tags({"given_name"}).value_or("Anonymous"),
+		.surname = scope.tagged_data.get_one_by_tags({"family_name"}).value_or("User"),
 		.salary = 0
 	};
 

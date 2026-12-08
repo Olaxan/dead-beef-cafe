@@ -58,10 +58,12 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 	{
 		std::filesystem::path genfile_path{"assets/world/default.json"};
 		std::filesystem::path locale_dir_path{"assets/locale"};
+		uint32_t seed{0};
 	} gen_params{};
 	
 	gen_app->add_option("-f", gen_params.genfile_path, "Path to the generation params file.")->capture_default_str();
 	gen_app->add_option("-l", gen_params.locale_dir_path, "Path to the locale file directory.")->capture_default_str();
+	gen_app->add_option("-s,--seed", gen_params.seed, "Override the generation seed.");
 	/* --- */
 
 	try
@@ -91,9 +93,16 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 		co_return 1;
 	}
 
+	if (gen_params.seed != 0)
+	{
+		config->seed = gen_params.seed;
+	}
+
 	gen.set_config(std::move(*config));
 
 	std::error_code locale_dir_error;
+	std::vector<std::filesystem::path> locale_paths;
+
 	if (not std::filesystem::is_directory(gen_params.locale_dir_path, locale_dir_error))
 	{
 		proc.errln("world: locale directory '{}' is unavailable: {}",
@@ -102,7 +111,6 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 		co_return 1;
 	}
 
-	std::vector<std::filesystem::path> locale_paths;
 	for (const auto& entry : std::filesystem::directory_iterator(gen_params.locale_dir_path, locale_dir_error))
 	{
 		if (locale_dir_error)
@@ -110,12 +118,14 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 		if (entry.is_regular_file() && entry.path().extension() == ".json")
 			locale_paths.emplace_back(entry.path());
 	}
+
 	if (locale_dir_error)
 	{
 		proc.errln("world: failed to enumerate locale directory '{}': {}",
 			gen_params.locale_dir_path.string(), locale_dir_error.message());
 		co_return 1;
 	}
+
 	std::ranges::sort(locale_paths);
 
 	std::size_t locale_count = 0;
@@ -138,6 +148,7 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 		gen.add_locale(std::move(*locale));
 		++locale_count;
 	}
+	
 	proc.putln("world: loaded {} locale spec(s).", locale_count);
 
 	auto data = std::make_unique<WorldData>();

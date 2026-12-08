@@ -8,6 +8,7 @@
 #include "tag_mgr.h"
 
 #include <string_view>
+#include <print>
 #include <optional>
 
 struct GenerationScope
@@ -24,6 +25,7 @@ struct GenerationScope
 
 	static GenerationScope make_subscope(std::string_view parent)
 	{
+		std::println("opening scope '{}':", parent);
 		return GenerationScope{.scope_tag = parent};
 	}
 };

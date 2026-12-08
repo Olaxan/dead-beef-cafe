@@ -18,7 +18,7 @@ table GenerationModule
     phase:GenerationPhase = Context;
 
 	// Determines when a new generation scope is issued.
-	scope:GenerationScopeMode = PerModule;
+	scope:GenerationScopeMode = Inherit;
 
 	// Reusable module tags
     tags:[string];
@@ -35,7 +35,7 @@ table GenerationModule
 
 table GenerationPlan
 {
-    seed:ulong;
+    seed:uint;
     modules:[GenerationModule];
 }
 

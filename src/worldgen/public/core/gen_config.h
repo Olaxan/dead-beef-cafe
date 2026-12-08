@@ -35,6 +35,6 @@ struct GenerationParameter
 
 struct GenerationConfig
 {
-	std::uint64_t seed{0};
+	std::uint32_t seed{0};
 	std::vector<GenerationStep> steps;
 };
