@@ -1,0 +1,36 @@
+include "worldgen_types.fbs";
+include "params.fbs";
+
+namespace DBC.WorldGen;
+
+table GenerationModule
+{
+    // Unique identifier within the generation plan.
+    id:string;
+
+    // Registered C++ handler or generic operation.
+    handler:string;
+
+	// Not used at the moment
+    phase:GenerationPhase = Context;
+
+	// Reusable module tags
+    tags:[string];
+
+    // How many instances of this module to generate.
+    instances:GenerationRange;
+
+    // Generic configuration parameters.
+    parameters:[TypedParameter];
+
+	// Child generation modules.
+    children:[GenerationModule];
+}
+
+table GenerationPlan
+{
+    seed:ulong;
+    modules:[GenerationModule];
+}
+
+root_type GenerationPlan;

@@ -17,6 +17,11 @@ class TagManager : public ITagProvider<T, TagT>
 {
 public:
 
+	using ITagProvider<T, TagT>::get_by_tag;
+	using ITagProvider<T, TagT>::get_one_by_tag;
+	using ITagProvider<T, TagT>::get_by_tags;
+	using ITagProvider<T, TagT>::get_one_by_tags;
+
 	void add_tag_value(T val, const TagT tag);
 	void add_tag_value(T val, std::span<const TagT> tags);
 	void add_tag_value(T val, std::initializer_list<TagT> tags);

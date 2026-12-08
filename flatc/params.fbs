@@ -1,0 +1,39 @@
+table StringValue
+{
+    value:string;
+}
+
+table IntValue
+{
+    value:long;
+}
+
+table FloatValue
+{
+    value:double;
+}
+
+table BoolValue
+{
+    value:bool;
+}
+
+table StringList
+{
+    values:[string];
+}
+
+union TypedValue
+{
+    StringValue,
+    IntValue,
+    FloatValue,
+    BoolValue,
+    StringList
+}
+
+table TypedParameter
+{
+    key:string;
+    value:TypedValue;
+}

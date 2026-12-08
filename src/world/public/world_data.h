@@ -6,6 +6,7 @@
 #include "host.h"
 #include "person.h"
 #include "corp.h"
+#include "country.h"
 #include "internet.h"
 
 #include <memory>
@@ -15,6 +16,7 @@
 
 struct WorldData
 {
+    std::unordered_map<CountryId, Country> countries;
 	std::unordered_map<PersonId, Person> people;
     std::unordered_map<CorpId, Corp> corps;
     std::unordered_map<Uid64, std::unique_ptr<Host>> hosts;

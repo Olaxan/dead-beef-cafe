@@ -1,0 +1,16 @@
+namespace DBC.WorldGen;
+
+enum GenerationPhase : byte
+{
+    Context,
+    Social,
+    Infrastructure,
+    Network,
+    Enrichment
+}
+
+struct GenerationRange
+{
+    min:int;
+    max:int;
+}

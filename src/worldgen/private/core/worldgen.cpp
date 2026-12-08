@@ -80,7 +80,7 @@ void WorldGenerator::generate(WorldData& world)
 		.countries = countries_
 	};
 
-	GenerationScope root_scope{.scope_tag = "generator"sv};
+	auto root_scope = GenerationScope::make_subscope("generator"sv);
 
 	for (auto&& step : config_.steps)
 	{
@@ -127,7 +127,7 @@ void WorldGenerator::process_step(const GenerationStep& step, const GenerationCo
 		}
 		case ScopeMode::PerModule:
 		{
-			GenerationScope module_scope{.scope_tag = step.handler};
+			auto module_scope = GenerationScope::make_subscope(step.handler);
 			for (std::size_t i = 0; i < count; ++i)
 			{
 				process_one(module_scope);
@@ -138,7 +138,7 @@ void WorldGenerator::process_step(const GenerationStep& step, const GenerationCo
 		{
 			for (std::size_t i = 0; i < count; ++i)
 			{
-				GenerationScope instance_scope{.scope_tag = step.handler};
+				auto instance_scope = GenerationScope::make_subscope(step.handler);
 				process_one(instance_scope);
 			}
 			break;

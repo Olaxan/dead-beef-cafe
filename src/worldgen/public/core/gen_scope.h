@@ -20,5 +20,10 @@ struct GenerationScope
 	std::optional<CorpId> corp_in_scope;
 	std::optional<Uid64> host_in_scope;
 
-	TagManager<std::string> scope_tags;
+	TagManager<std::string> tagged_data;
+
+	static GenerationScope make_subscope(std::string_view parent)
+	{
+		return GenerationScope{.scope_tag = parent};
+	}
 };

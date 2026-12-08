@@ -1,0 +1,13 @@
+include "name_pool.fbs";
+
+namespace DBC.WorldGen;
+
+table LocaleSpec
+{
+	name:string;
+	tag:string;
+	lang_code:string;
+	tagged_names:[TaggedNamePool];
+}
+
+root_type LocaleSpec;
