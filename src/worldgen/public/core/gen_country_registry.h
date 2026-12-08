@@ -17,6 +17,7 @@ public:
     ~GenerationCountryRegistry();
 
     void add_country(GenerationCountry&& country);
+    void dadd_country(GenerationCountry&& country) const;
 
 private:
 

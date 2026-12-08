@@ -7,6 +7,7 @@
 
 struct GenerationStep;
 struct GenerationContext;
+struct GenerationScope;
 
 class WorldGenerator
 {
@@ -16,7 +17,7 @@ public:
     void setup();
     void generate(WorldData& world);
 
-    void process_step(const GenerationStep& step, GenerationContext& context);
+    void process_step(const GenerationStep& step, const GenerationContext& context, GenerationScope& scope);
 
 
 private:

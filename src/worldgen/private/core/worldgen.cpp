@@ -2,11 +2,14 @@
 #include "core/gen_handler.h"
 #include "core/gen_context.h"
 #include "core/gen_config.h"
+#include "core/gen_scope.h"
 
 #include "modules/gen_handler_corp.h"
 #include "modules/gen_handler_person.h"
 #include "modules/gen_handler_country.h"
 #include "modules/gen_handler_host.h"
+
+#include "tag_tree.h"
 
 #include <print>
 
@@ -17,6 +20,7 @@ void WorldGenerator::mock()
 			.name = "Country",
 			.handler = "country",
 			.phase = "context",
+			.scope = ScopeMode::PerInstance,
 			.instances = {1, 3},
 			.substeps = {
 				{
@@ -67,17 +71,20 @@ void WorldGenerator::setup()
 
 void WorldGenerator::generate(WorldData& world)
 {
-	GenerationContext ctx
+	using namespace std::string_view_literals;
+
+	GenerationContext root_ctx
 	{
-		.caller_tag = "generator",
 		.world = world,
 		.config = config_,
 		.countries = countries_
 	};
 
+	GenerationScope root_scope{.scope_tag = "generator"sv};
+
 	for (auto&& step : config_.steps)
 	{
-		process_step(step, ctx);
+		process_step(step, root_ctx, root_scope);
 	}
 }
 
@@ -86,11 +93,11 @@ std::size_t random_interval(const SizeInterval& i)
 	return i.high();
 }
 
-void WorldGenerator::process_step(const GenerationStep& step, GenerationContext& context)
+void WorldGenerator::process_step(const GenerationStep& step, const GenerationContext& context, GenerationScope& scope)
 {
-	std::println("Generating '{}' with handler id '{}' (called by '{}').", step.name, step.handler, context.caller_tag);
+	std::println("Generating '{}', handler: '{}', scope: '{}'.", step.name, step.handler, scope.scope_tag);
 
-	const IGenerationHandler* handler = handlers_.find(step.handler);
+	IGenerationHandler* handler = handlers_.find(step.handler);
 
 	if (handler == nullptr)
 	{
@@ -98,21 +105,43 @@ void WorldGenerator::process_step(const GenerationStep& step, GenerationContext&
 		return;
 	}
 
-	std::size_t max_inst = random_interval(step.instances);
-	for (std::size_t i = 0; i < max_inst; ++i)
+	auto process_one = [&](GenerationScope& selected_scope)
 	{
-		handler->generate(context);
+		handler->generate(context, selected_scope);
 
-		GenerationContext substep_ctx{
-			.caller_tag = step.handler,
-			.world = context.world,
-			.config = context.config,
-			.countries = context.countries
-		};
+		for (const auto& substep : step.substeps)
+			process_step(substep, context, selected_scope);
+	};
 
-		for (auto&& substep : step.substeps)
+	const auto count = random_interval(step.instances);
+
+	switch (step.scope)
+	{
+		case ScopeMode::Inherit:
 		{
-			process_step(substep, substep_ctx);
+			for (std::size_t i = 0; i < count; ++i)
+			{
+				process_one(scope);
+			}
+			break;
+		}
+		case ScopeMode::PerModule:
+		{
+			GenerationScope module_scope{.scope_tag = step.handler};
+			for (std::size_t i = 0; i < count; ++i)
+			{
+				process_one(module_scope);
+			}
+			break;
+		}
+		case ScopeMode::PerInstance:
+		{
+			for (std::size_t i = 0; i < count; ++i)
+			{
+				GenerationScope instance_scope{.scope_tag = step.handler};
+				process_one(instance_scope);
+			}
+			break;
 		}
 	}
 }

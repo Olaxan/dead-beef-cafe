@@ -2,13 +2,18 @@
 
 #include "core/gen_context.h"
 #include "core/gen_config.h"
+#include "core/gen_scope.h"
+
+#include "core/gen_country_registry.h"
+
+#include "country.h"
 
 #include <print>
 
-void CountryGenerator::generate(GenerationContext& context) const
+void CountryGenerator::generate(const GenerationContext& context, GenerationScope& scope)
 {
-	GenerationConfig& cfg = context.config;
-	WorldData& data = context.world;
+	CountryId id{++id_count_};
+	scope.country_in_scope = id;
 
-	std::println("Generate country.");
+	std::println("Generated country, id={}.", id.h);
 }

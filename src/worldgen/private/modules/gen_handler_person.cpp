@@ -1,8 +1,18 @@
 #include "modules/gen_handler_person.h"
 
-#include <print>
+#include "core/gen_context.h"
+#include "core/gen_scope.h"
 
-void PersonGenerator::generate(GenerationContext& context) const
+#include "person.h"
+
+#include <print>
+#include <optional>
+#include <string_view>
+
+void PersonGenerator::generate(const GenerationContext& context, GenerationScope& scope)
 {
-	std::println("Generate person.");
+	PersonId id{++id_count_};
+	scope.person_in_scope = id;
+
+	std::println("Generated person, id={}.", id.h);
 }

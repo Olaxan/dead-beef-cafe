@@ -17,8 +17,6 @@ class TagManager : public ITagProvider<T, TagT>
 {
 public:
 
-	TagManager() = default;
-
 	void add_tag_value(T val, const TagT tag);
 	void add_tag_value(T val, std::span<const TagT> tags);
 	void add_tag_value(T val, std::initializer_list<TagT> tags);
@@ -29,6 +27,8 @@ public:
 
 	std::vector<T> get_by_tags(std::span<const TagT> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<T> get_one_by_tags(std::span<const TagT> tags, RequireTagMode mode = RequireTagMode::All) const override;
+
+	std::optional<T> operator[](TagT tag) const;
 
 protected:
 
@@ -121,6 +121,12 @@ inline std::optional<T> TagManager<T, TagT>::get_one_by_tags(std::span<const Tag
 	{
 		return resolve(idx);	
 	});
+}
+
+template<typename T, typename TagT>
+inline std::optional<T> TagManager<T, TagT>::operator[](TagT tag) const
+{
+	return get_one_by_tag(tag);
 }
 
 template<typename T, typename TagT>

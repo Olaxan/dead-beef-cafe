@@ -9,7 +9,7 @@ void GenerationHandlerRegistry::register_handler(std::string name, std::unique_p
 	handlers_.emplace(name, std::move(handler));
 }
 
-const IGenerationHandler* GenerationHandlerRegistry::find(std::string_view name) const
+IGenerationHandler* GenerationHandlerRegistry::find(std::string_view name) const
 {
 	if (auto it = handlers_.find(std::string(name)); it != handlers_.end())
 	{

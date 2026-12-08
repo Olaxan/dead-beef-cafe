@@ -5,7 +5,7 @@
 
 struct CorpId
 {
-	int32_t id{-1};
+	int32_t h{-1};
 	auto operator <=> (const CorpId&) const = default;
 };
 
@@ -14,7 +14,7 @@ struct std::hash<CorpId>
 {
   	std::size_t operator()(const CorpId& k) const
 	{
-    	return std::hash<int32_t>()(k.id);
+    	return std::hash<int32_t>()(k.h);
 	}
 };
 
