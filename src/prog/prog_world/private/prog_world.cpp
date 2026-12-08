@@ -16,6 +16,7 @@
 
 #include "world_data.h"
 #include "worldgen_config_source.h"
+#include "locale_config_source.h"
 
 #include "CLI/CLI.hpp"
 #include "ftxui_host.h"
@@ -30,6 +31,7 @@
 #include <functional>
 #include <iterator>
 #include <stdexcept>
+#include <vector>
 
 #include <iso646.h>
 
@@ -90,6 +92,53 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
 	}
 
 	gen.set_config(std::move(*config));
+
+	std::error_code locale_dir_error;
+	if (not std::filesystem::is_directory(gen_params.locale_dir_path, locale_dir_error))
+	{
+		proc.errln("world: locale directory '{}' is unavailable: {}",
+			gen_params.locale_dir_path.string(),
+			locale_dir_error ? locale_dir_error.message() : "not a directory");
+		co_return 1;
+	}
+
+	std::vector<std::filesystem::path> locale_paths;
+	for (const auto& entry : std::filesystem::directory_iterator(gen_params.locale_dir_path, locale_dir_error))
+	{
+		if (locale_dir_error)
+			break;
+		if (entry.is_regular_file() && entry.path().extension() == ".json")
+			locale_paths.emplace_back(entry.path());
+	}
+	if (locale_dir_error)
+	{
+		proc.errln("world: failed to enumerate locale directory '{}': {}",
+			gen_params.locale_dir_path.string(), locale_dir_error.message());
+		co_return 1;
+	}
+	std::ranges::sort(locale_paths);
+
+	std::size_t locale_count = 0;
+	for (const auto& locale_path : locale_paths)
+	{
+		auto locale_source = LocaleConfigSource::open(locale_path);
+		if (not locale_source)
+		{
+			proc.errln("world: {}", locale_source.error());
+			continue;
+		}
+
+		auto locale = (*locale_source)->load();
+		if (not locale)
+		{
+			proc.errln("world: {}", locale.error());
+			continue;
+		}
+
+		gen.add_locale(std::move(*locale));
+		++locale_count;
+	}
+	proc.putln("world: loaded {} locale spec(s).", locale_count);
 
 	auto data = std::make_unique<WorldData>();
 

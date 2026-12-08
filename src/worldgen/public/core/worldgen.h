@@ -3,6 +3,7 @@
 #include "core/gen_handler_registry.h"
 #include "core/gen_country_registry.h"
 #include "core/gen_config.h"
+#include "core/gen_locale.h"
 #include "world_data.h"
 
 struct GenerationStep;
@@ -15,6 +16,7 @@ public:
 
     void set_config(GenerationConfig config);
     const GenerationConfig& get_config() const noexcept;
+    void add_locale(GenerationLocale&& locale);
 
     void setup();
     void generate(WorldData& world);

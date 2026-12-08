@@ -23,6 +23,11 @@ const GenerationConfig& WorldGenerator::get_config() const noexcept
 	return config_;
 }
 
+void WorldGenerator::add_locale(GenerationLocale&& locale)
+{
+	countries_.add_locale(std::move(locale));
+}
+
 void WorldGenerator::setup()
 {
 	handlers_.register_handler("country", std::make_unique<CountryGenerator>());

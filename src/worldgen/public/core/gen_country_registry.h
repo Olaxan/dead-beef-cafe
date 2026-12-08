@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/gen_country.h"
+#include "core/gen_locale.h"
 
 #include <string>
 #include <string_view>
@@ -18,9 +19,11 @@ public:
 
     void add_country(GenerationCountry&& country);
     void dadd_country(GenerationCountry&& country) const;
+    void add_locale(GenerationLocale&& locale);
 
 private:
 
     std::vector<GenerationCountry> countries_;
+    std::vector<GenerationLocale> locales_;
 	
 };
