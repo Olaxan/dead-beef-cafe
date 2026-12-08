@@ -13,7 +13,9 @@ class WorldGenerator
 {
 public:
 
-    void mock();
+    void set_config(GenerationConfig config);
+    const GenerationConfig& get_config() const noexcept;
+
     void setup();
     void generate(WorldData& world);
 

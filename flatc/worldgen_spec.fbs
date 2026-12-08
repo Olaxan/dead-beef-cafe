@@ -8,11 +8,17 @@ table GenerationModule
     // Unique identifier within the generation plan.
     id:string;
 
+	// A nice printable name for e.g. logging.
+	name:string;
+
     // Registered C++ handler or generic operation.
     handler:string;
 
 	// Not used at the moment
     phase:GenerationPhase = Context;
+
+	// Determines when a new generation scope is issued.
+	scope:GenerationScopeMode = PerModule;
 
 	// Reusable module tags
     tags:[string];

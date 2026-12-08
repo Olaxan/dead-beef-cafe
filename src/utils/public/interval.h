@@ -15,6 +15,7 @@ class Interval
 {
 public:
 
+	Interval() : has_value_(true), lo_(T{}), hi_(T{}) { }
 	Interval(T lo, T hi) : has_value_(true), lo_(lo), hi_(hi) 
 	{
 		enforce_invariant();

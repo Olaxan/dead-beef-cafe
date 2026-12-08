@@ -9,6 +9,13 @@ enum GenerationPhase : byte
     Enrichment
 }
 
+enum GenerationScopeMode : byte
+{
+	Inherit,
+	PerModule,
+	PerInstance
+}
+
 struct GenerationRange
 {
     min:int;

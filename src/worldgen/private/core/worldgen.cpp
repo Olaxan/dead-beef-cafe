@@ -13,52 +13,14 @@
 
 #include <print>
 
-void WorldGenerator::mock()
+void WorldGenerator::set_config(GenerationConfig config)
 {
-	std::vector<GenerationStep> steps {
-		{
-			.name = "Country",
-			.handler = "country",
-			.phase = "context",
-			.scope = ScopeMode::PerInstance,
-			.instances = {1, 3},
-			.substeps = {
-				{
-					.name = "Person",
-					.handler = "person",
-					.phase = "context",
-					.instances = {1, 3},
-					.substeps = {}
-				},
-				{
-					.name = "Business",
-					.handler = "business",
-					.phase = "context",
-					.instances = {1, 3},
-					.substeps = {}
-				}
-			}
-		}
-	};
+	config_ = std::move(config);
+}
 
-	TagManager<std::string> swedish_names;
-	swedish_names.add_tag_source([]() -> std::string {
-		return "Johan";
-	}, {"first_name", "prefix", "given_name"});
-
-	swedish_names.add_tag_source([]() -> std::string {
-		return "Johansson";
-	}, {"last_name", "suffix", "surname"});
-
-	countries_.add_country({
-		.name = "Sweden",
-		.locale_tag = "sv-SE",
-		.language_tag = "swedish"
-	});
-
-	config_  = GenerationConfig {
-		.steps = std::move(steps)
-	};
+const GenerationConfig& WorldGenerator::get_config() const noexcept
+{
+	return config_;
 }
 
 void WorldGenerator::setup()

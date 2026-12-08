@@ -15,11 +15,10 @@
 #include <ftxui/dom/elements.hpp>  // for separator, operator|, Element, size, xflex, text, WIDTH, hbox, vbox, EQUAL, border, GREATER_THAN
 
 #include "world_data.h"
+#include "worldgen_config_source.h"
 
 #include "CLI/CLI.hpp"
 #include "ftxui_host.h"
-
-#include <flatbuffers/idl.h>
 
 #include <algorithm>
 #include <string>
@@ -34,7 +33,7 @@
 
 #include <iso646.h>
 
-//using namespace DBC::World;
+using namespace DBC::WorldGen;
 
 template<typename T>
 const T& get_random_from_vector(std::mt19937& gen, std::vector<T>& v)
@@ -75,10 +74,25 @@ ProcessTask Programs::CmdWorld(Proc& proc, std::vector<std::string> args)
         co_return res;
     }
 
+	WorldGenerator gen;
+	auto config_source = WorldgenConfigSource::open(gen_params.genfile_path);
+	if (not config_source)
+	{
+		proc.errln("world: {}", config_source.error());
+		co_return 1;
+	}
+
+	auto config = (*config_source)->load();
+	if (not config)
+	{
+		proc.errln("world: {}", config.error());
+		co_return 1;
+	}
+
+	gen.set_config(std::move(*config));
+
 	auto data = std::make_unique<WorldData>();
 
-	WorldGenerator gen;
-	gen.mock();
 	gen.setup();
 	gen.generate(*data.get()); 
 
