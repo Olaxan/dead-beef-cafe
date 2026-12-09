@@ -87,6 +87,11 @@ AudioResult SoloudAudio::speak(std::string line, SpeechParams params)
 	};
 }
 
+void SoloudAudio::stop(AudioHandle h)
+{
+	return gSoloud.stop(h.handle);
+}
+
 bool SoloudAudio::is_playing(AudioHandle h)
 {
 	return gSoloud.isValidVoiceHandle(h.handle);

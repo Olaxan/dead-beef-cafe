@@ -14,6 +14,7 @@ public:
 	void deinit() override;
 	AudioResult play_track(std::string_view data) override;
 	AudioResult speak(std::string line, SpeechParams params) override;
+	void stop(AudioHandle h) override;
 	bool is_playing(AudioHandle h) override;
 
 private:
