@@ -98,6 +98,7 @@ int main(int argc, char* argv[])
 	{
 		{"shutdown", Programs::CmdShutdown},
 		{"boot", Programs::CmdBoot },
+		{"sudo", Programs::CmdSudo},
 		{"login", Programs::CmdLogin},
 		{"useradd", Programs::CmdUserAdd},
 		{"groupadd", Programs::CmdGroupAdd},
