@@ -55,7 +55,7 @@ Proc* OS::create_process(CreateProcessParams&& params)
     The process function itself, however, is not run yet. */
     int32_t pid = ++pid_counter_;
 
-    auto [iproc, success] = processes_.emplace(std::make_pair(pid, std::make_unique<Proc>(pid, this)));
+    auto [iproc, success] = processes_.try_emplace(pid, std::make_unique<Proc>(pid, this));
 
     if (!success)
         return nullptr;
