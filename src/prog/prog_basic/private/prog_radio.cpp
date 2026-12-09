@@ -8,6 +8,8 @@
 #include <vector>
 #include <print>
 
+#include <signal.h>
+
 ProcessTask Programs::CmdRadio(Proc& proc, std::vector<std::string> args)
 {
 
@@ -68,6 +70,11 @@ ProcessTask Programs::CmdRadio(Proc& proc, std::vector<std::string> args)
     while (audio->is_playing(h))
     {
         co_await proc.wait(1.f);
+        if (proc.has_signal(SIGTERM))
+        {
+            audio->stop(h);
+            break;
+        }
     }
 
     co_return 0;

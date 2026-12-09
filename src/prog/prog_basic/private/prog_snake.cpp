@@ -100,6 +100,9 @@ ProcessTask Programs::CmdSnake(Proc& proc, std::vector<std::string> args)
 			if (query[0] == 'q')
 				break;
 
+			if (runtime->reading == false)
+				break;
+
 			bool up_pressed = (query.compare(0, 3, CURSOR_UP) == 0);
 			bool down_pressed = (query.compare(0, 3, CURSOR_DOWN) == 0);
 			bool left_pressed = (query.compare(0, 3, CURSOR_LEFT) == 0);

@@ -196,8 +196,6 @@ int main(int argc, char* argv[])
 		.reader = std::move(local_reader),
 	});
 
-	//client_os.run_process(Programs::CmdArchive, {"arget"});
-
 	while (client_os.process_is_running(shell_pid))
 	{
 		std::wstring wide_in = DbcWin::read_console_input_w();
