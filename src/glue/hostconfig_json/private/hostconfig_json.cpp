@@ -135,6 +135,14 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 			return Var{};
 		};
 
+		ExtraFileFlags extras = static_cast<ExtraFileFlags>(file->extra().value_or(0U));
+
+		ExtraFileFlags dir_flag 
+			= (file->data_type() == DBC::Host::FileData::FileData_Directory) 
+			? ExtraFileFlags::Directory : ExtraFileFlags::None;
+
+		FileSystem::set_flag(extras, dir_flag);
+
 		fs->create_file(file->path()->string_view(), FileSystem::CreateFileParams
 		{
 			.recurse = true,
@@ -145,7 +153,7 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 				.perm_owner = static_cast<FilePermissionTriad>(file->perm_owner()),
 				.perm_group = static_cast<FilePermissionTriad>(file->perm_group()),
 				.perm_users = static_cast<FilePermissionTriad>(file->perm_users()),
-				.extra = static_cast<ExtraFileFlags>(file->data_type() == DBC::Host::FileData_Directory ? 1U : 0U)
+				.extra = extras
 			},
 			.content = get_content(file)
 		});

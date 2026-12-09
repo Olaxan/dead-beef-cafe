@@ -97,6 +97,7 @@ int main(int argc, char* argv[])
 	{
 		{"shutdown", Programs::CmdShutdown},
 		{"boot", Programs::CmdBoot },
+		{"sudo", Programs::CmdSudo},
 		{"login", Programs::CmdLogin},
 		{"useradd", Programs::CmdUserAdd},
 		{"groupadd", Programs::CmdGroupAdd},
@@ -133,7 +134,7 @@ int main(int argc, char* argv[])
 		{"arget", Programs::CmdArchive}
 	};
 
-	auto src_progs = std::make_shared<DatasourcePrograms>("Default Programs");
+	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");
 
 	for (auto [tag, fn] : all_programs)
 	{

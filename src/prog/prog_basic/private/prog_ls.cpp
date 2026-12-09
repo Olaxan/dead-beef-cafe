@@ -97,7 +97,7 @@ ProcessTask Programs::CmdList(Proc& proc, std::vector<std::string> args)
 		format.w_mdate = std::max(format.w_mdate, data.mdate.size());
 	};
 
-	auto get_list_data = [&fs, &users](uint64_t fid, const FilePath& path) -> LsListData
+	auto get_list_data = [&params, &fs, &users](uint64_t fid, const FilePath& path) -> LsListData
 	{
 		LsListData data{};
 		if (fid != 0)
@@ -113,7 +113,7 @@ ProcessTask Programs::CmdList(Proc& proc, std::vector<std::string> args)
 
 			data.mdate = fs->get_mdate(fid);
 			data.is_dir = fs->is_dir(fid);
-			data.name = path.get_name();
+			data.name = params.recurse ? path.get_view() : path.get_name();
 		}
 		return data;
 	};
