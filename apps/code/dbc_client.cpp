@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
 		{"arget", Programs::CmdArchive}
 	};
 
-	auto src_progs = std::make_shared<DatasourcePrograms>("Default Programs");
+	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");
 
 	for (auto [tag, fn] : all_programs)
 	{
