@@ -248,6 +248,7 @@ protected:
 
 	void enter();
 	void exit();
+	void signal_impl(SignalType sig);
 
 	void add_child(Proc* c);
 	void remove_child(Proc* c);

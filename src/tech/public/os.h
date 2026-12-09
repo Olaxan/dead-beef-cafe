@@ -122,6 +122,10 @@ public:
 
 protected:
 
+	void dispatch_signal(Proc& proc, SignalType sig);
+	void finish_signal_dispatch();
+	void reap_process(int32_t pid);
+
 	GameServices services_;
 	HostContext context_;
 
@@ -130,6 +134,8 @@ protected:
 	std::string hostname_ = {};
 	DeviceState state_{DeviceState::PoweredOff};
 	std::unordered_map<int32_t, std::unique_ptr<Proc>> processes_{};
+	size_t signal_dispatch_depth_{0};
+	std::unordered_set<int32_t> pending_process_reaps_{};
 
 	UsersManager users_{this};
 	SessionManager sess_{this};
