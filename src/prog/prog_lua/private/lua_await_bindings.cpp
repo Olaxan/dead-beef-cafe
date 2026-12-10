@@ -9,6 +9,8 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <ranges>
+#include <algorithm>
 
 namespace
 {
@@ -48,6 +50,15 @@ namespace
 		}
 	};
 
+	std::string quotify(std::string_view view)
+	{
+		using namespace std::string_view_literals;
+		return view 
+		| std::views::split("'"sv)
+		| std::views::join_with("\""sv)
+		| std::ranges::to<std::string>();
+	}
+
 	class ExecAwaitable final : public LuaRuntime::LuaAwaitable
 	{
 	public:
@@ -55,7 +66,7 @@ namespace
 
 		Task<int> resume(Proc& proc, lua_State* lua) override
 		{
-			int res = co_await proc.sys.exec(cmd_);
+			int res = co_await proc.sys.exec(quotify(cmd_));
 			lua_pushinteger(lua, res);
 			co_return 1;
 		}

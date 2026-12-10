@@ -25,7 +25,8 @@ Proc::~Proc()
 void Proc::set_leader(Proc* leader)
 {
 	host = leader;
-	sid = leader->get_sid();
+	
+	if (leader) sid = leader->get_sid();
 }
 
 std::string_view Proc::get_var(std::string key, EnvVarAccessMode mode) const
@@ -160,6 +161,14 @@ EagerTask<int32_t> Proc::await_dispatch(ProcessFn& program, std::vector<std::str
 	task = std::move(std::invoke(program, *this, this->args));
 	task->handle.resume();
 	co_return (co_await *task);
+}
+
+void Proc::detach_children()
+{
+	for (auto&& c : children)
+		c->set_leader(nullptr);
+
+	children.clear();
 }
 
 Task<std::error_condition> Proc::wait(float seconds) const

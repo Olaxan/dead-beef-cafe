@@ -206,6 +206,7 @@ public:
 	/* Variant of 'dispatch' which awaits its own hosted process task. */
 	EagerTask<int32_t> await_dispatch(ProcessFn& program, std::vector<std::string> args);
 
+	void detach_children();
 
 	/* --- FUNCTIONS THAT RELATE TO OS --- */
 	[[nodiscard]] Task<std::error_condition> wait(float seconds) const;

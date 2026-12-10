@@ -569,5 +569,7 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 
 	} while (is_interactive);
 
+	proc.detach_children();
+
 	co_return 0;
 }
