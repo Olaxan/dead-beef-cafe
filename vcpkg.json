@@ -5,6 +5,7 @@
     "flatbuffers",
     "icu",
     "cli11",
+    "lua",
     "mio",
     "sol2"
   ]

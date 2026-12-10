@@ -461,9 +461,9 @@
       "extra": 2
     },
     {
-      "path": "/bin/luau",
+      "path": "/bin/lua",
       "data_type": "Tagged",
-      "data": { "tags": ["luau"] },
+      "data": { "tags": ["lua"] },
       "owner_uid": 0,
       "owner_gid": 0,
       "perm_owner": 7,

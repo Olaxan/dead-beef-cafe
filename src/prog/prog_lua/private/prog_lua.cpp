@@ -1,13 +1,58 @@
 #include "prog_lua.h"
+#include "prog_lua_bindings.h"
 
 #include "filesystem.h"
 
 #include <CLI/CLI.hpp>
 #include <sol/sol.hpp>
 
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
-#include <print>
+
+namespace
+{
+	void instruction_limit_hook(lua_State* lua, lua_Debug*)
+	{
+		luaL_error(lua, "script exceeded the instruction limit");
+	}
+
+	int32_t lua_result_to_process_result(
+		Proc& proc,
+		const sol::protected_function_result& result)
+	{
+		if (result.return_count() == 0)
+			return 0;
+
+		sol::object value = result[0];
+
+		if (value.is<bool>())
+			return value.as<bool>() ? 0 : 1;
+
+		if (value.is<double>() || value.is<float>() || value.is<int>() || value.is<long long>())
+		{
+			double numeric = value.as<double>();
+			if (!std::isfinite(numeric) || std::trunc(numeric) != numeric)
+			{
+				proc.warnln("luau: script return value must be an integer.");
+				return 1;
+			}
+
+			if (numeric < std::numeric_limits<int32_t>::min() ||
+				numeric > std::numeric_limits<int32_t>::max())
+			{
+				proc.warnln("luau: script return value is outside the process exit-code range.");
+				return 1;
+			}
+
+			return static_cast<int32_t>(numeric);
+		}
+
+		proc.warnln("luau: script return value must be a boolean or integer.");
+		return 1;
+	}
+}
 
 ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 {
@@ -40,37 +85,46 @@ ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 	{
 		if (auto exp_read = proc.fs.read(*exp_fd))
 		{
-			/* compile and run the script */
-			proc.putln("=== opening a state ===");
-
 			sol::state lua;
 
-			// open some common libraries
-			lua.open_libraries(sol::lib::base, sol::lib::package);
+			lua.open_libraries(
+				sol::lib::base,
+				sol::lib::table,
+				sol::lib::string,
+				sol::lib::math);
+
+			// These entry points can bypass the process and filesystem abstractions.
+			lua["dofile"] = sol::lua_nil;
+			lua["load"] = sol::lua_nil;
+			lua["loadfile"] = sol::lua_nil;
+			lua["collectgarbage"] = sol::lua_nil;
+
+			LuaBindings::bind_core(lua, proc);
+			lua_sethook(lua.lua_state(), instruction_limit_hook, LUA_MASKCOUNT, 100000);
 
 			auto result = lua.script(*exp_read, [](lua_State*, sol::protected_function_result pfr) 
 			{
 				return pfr;
 			});
 
-			/* TODO:
-			0. Ensure safe execution of script, and correctly pass return type as process result.
-			1. Add a bindings file, which to begin with binds the OS function "os_shutdown". 
-			2. Override the LUA print function to utilise "proc.putln"
-			*/
-			
-			co_return 0; /* TODO: Return value from lua func. */
+			if (!result.valid())
+			{
+				sol::error error = result;
+				proc.warnln("lua: '{}': {}.", path, error.what());
+				co_return 1;
+			}
 
+			co_return lua_result_to_process_result(proc, result);
 		}
 		else
 		{
-			proc.warnln("luau: '{}': {}.", path, exp_read.error().message());
+			proc.warnln("lua: '{}': {}.", path, exp_read.error().message());
 			co_return 1;	
 		}
 	}
 	else
 	{
-		proc.warnln("luau: '{}': {}.", path, exp_fd.error().message());
+		proc.warnln("lua: '{}': {}.", path, exp_fd.error().message());
 		co_return 1;
 	}
 

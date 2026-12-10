@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
 		{"load", Programs::CmdLoad},
 		{"gen", Programs::CmdGen},
 		{"arget", Programs::CmdArchive},
-		{"luau", Programs::CmdLua}
+		{"lua", Programs::CmdLua}
 	};
 
 	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");
