@@ -1,4 +1,4 @@
-#include "prog_lua_bindings.h"
+#include "lua_bindings.h"
 
 #include "proc.h"
 #include "os.h"
@@ -12,11 +12,12 @@ namespace LuaBindings
 {
 	void bind_core(sol::state& lua, Proc& proc)
 	{
-		lua.set_function("print", [&lua, &proc](sol::variadic_args args)
+		lua.set_function("print", [&proc](sol::this_state current_state, sol::variadic_args args)
 		{
 			std::ostringstream output;
 			bool first = true;
-			sol::protected_function tostring = lua["tostring"];
+			sol::state_view current_lua(current_state);
+			sol::protected_function tostring = current_lua["tostring"];
 
 			for (const sol::object& arg : args)
 			{
