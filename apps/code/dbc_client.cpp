@@ -12,6 +12,7 @@
 #include "prog_basic.h"
 #include "prog_net.h"
 #include "prog_world.h"
+#include "prog_lua.h"
 
 #include "proto/query.pb.h"
 #include "proto/reply.pb.h"
@@ -132,7 +133,8 @@ int main(int argc, char* argv[])
 		{"save", Programs::CmdSave},
 		{"load", Programs::CmdLoad},
 		{"gen", Programs::CmdGen},
-		{"arget", Programs::CmdArchive}
+		{"arget", Programs::CmdArchive},
+		{"luau", Programs::CmdLua}
 	};
 
 	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");
@@ -212,6 +214,8 @@ int main(int argc, char* argv[])
 			queue_ptr->push(std::move(str));
 
 	}
+
+	// :)
 
 	return 0;
 }

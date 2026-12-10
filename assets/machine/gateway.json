@@ -459,6 +459,16 @@
       "perm_group": 4,
       "perm_users": 4,
       "extra": 2
+    },
+    {
+      "path": "/bin/luau",
+      "data_type": "Tagged",
+      "data": { "tags": ["luau"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 7,
+      "perm_group": 5,
+      "perm_users": 5
     }
   ]
 }
