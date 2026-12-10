@@ -47,7 +47,6 @@ ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 
 			// open some common libraries
 			lua.open_libraries(sol::lib::base, sol::lib::package);
-			lua.script(*exp_read);
 
 			auto result = lua.script(*exp_read, [](lua_State*, sol::protected_function_result pfr) 
 			{
