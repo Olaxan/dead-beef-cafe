@@ -343,8 +343,32 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 	OS& os = *proc.owning_os;
 	UsersManager* users = os.get_users_manager();
 
-	icu::UnicodeString buffer;
+	CLI::App app{"Standard shell."};
+	app.allow_windows_style_options(false);
 
+	struct ShellArgs
+	{
+		std::string exec_str;
+	} params{};
+
+	app.add_option("-e", params.exec_str, "Execute statement (non-interactive).");
+	
+	try
+	{
+		std::ranges::reverse(args);
+		args.pop_back();
+		app.parse(std::move(args));
+	}
+	catch(const CLI::ParseError& e)
+	{
+		int32_t res = app.exit(e, proc.s_out, proc.s_err);
+		co_return res;
+	}
+
+	bool is_interactive = params.exec_str.empty();
+
+	std::string cmd_buf;
+	icu::UnicodeString buffer;
 	std::vector<std::string> history;
 	history.emplace_back("");
 	int32_t history_idx{0};
@@ -420,7 +444,7 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 		.filter = filter_fn
 	};
 
-	while (true)
+	do
 	{
 		FilePath path(proc.get_var("PWD"));
 		std::string_view home_dir = proc.get_var("HOME");
@@ -431,32 +455,42 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 			proc.set_var("PWD", "/");
 		}
 
-		/* A little dirty but the path variable is only used to print the command line,
-		so just modify it directly. */
-		path.substitute(home_dir, "~");
+		cmd_buf.clear();
 
-		int32_t uid = proc.get_uid();
-		int32_t gid = proc.get_gid();
-
-		std::optional<std::string_view> username = users->get_username(uid);
-
-		std::string usr_str = std::format("{}", TermUtils::text(std::format("{}@{}", username.value_or("-"), os.get_hostname()))
-			| TermUtils::foreground(TermColor::BrightMagenta));
-		std::string path_str = (TermUtils::text(path.get_string())
-			| TermUtils::foreground(TermColor::BrightBlue)).str();
-
-		proc.put("{}:{}$ ", usr_str, path_str);
-
-		auto exp_out_cmd = co_await proc.io.read_cmd_utf8(read_params);
-
-		if (not exp_out_cmd)
+		if (is_interactive)
 		{
-			proc.putln("Read failure.");
-			co_return 1;
+			/* A little dirty but the path variable is only used to print the command line,
+			so just modify it directly. */
+			path.substitute(home_dir, "~");
+
+			int32_t uid = proc.get_uid();
+			int32_t gid = proc.get_gid();
+
+			std::optional<std::string_view> username = users->get_username(uid);
+
+			std::string usr_str = std::format("{}", TermUtils::text(std::format("{}@{}", username.value_or("?"), os.get_hostname()))
+				| TermUtils::foreground(TermColor::BrightMagenta));
+			std::string path_str = (TermUtils::text(path.get_string())
+				| TermUtils::foreground(TermColor::BrightBlue)).str();
+
+			proc.put("{}:{}$ ", usr_str, path_str);
+
+			auto exp_out_cmd = co_await proc.io.read_cmd_utf8(read_params);
+	
+			if (not exp_out_cmd)
+			{
+				proc.putln("Read failure.");
+				co_return 1;
+			}
+
+			cmd_buf = *exp_out_cmd;
+		}
+		else
+		{
+			cmd_buf = params.exec_str;
 		}
 
-		std::string_view out_cmd{*exp_out_cmd};
-		out_cmd = trim(out_cmd);
+		std::string_view out_cmd = trim(cmd_buf);
 
 		if (out_cmd.empty())
 		{
@@ -510,28 +544,30 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 
 		/* At this point we have a valid command -- attempt to execute it. */
 		int32_t ret = co_await ProcessSubCmdPipeline(proc, subcmd, background);
+		proc.set_var("RET_VAL", ret);
 
 		/* --- COMMAND DONE, print status line --- */
-
-		if (int32_t term_w = proc.get_var<int32_t>("TERM_W"))
+		if (is_interactive)
 		{
-			/* Print a prettier result line if the terminal width parameter is set. */
-			auto const current_time = std::chrono::current_zone()->to_local(std::chrono::system_clock::now());
-			std::string ret_sym = (TermUtils::text(ret == 0 ? "✓" : "✕")
-				| TermUtils::foreground(ret == 0 ? TermColor::Green : TermColor::Red)).str();
-			std::string time_str = std::format("{:%Y-%m-%d %X}", current_time);
-			std::string line_str = std::format("{} {}", ret_sym, time_str);
-
-			proc.putln("\n{}", TermUtils::msg_line(line_str, term_w));
+			if (int32_t term_w = proc.get_var<int32_t>("TERM_W"))
+			{
+				/* Print a prettier result line if the terminal width parameter is set. */
+				auto const current_time = std::chrono::current_zone()->to_local(std::chrono::system_clock::now());
+				std::string ret_sym = (TermUtils::text(ret == 0 ? "✓" : "✕")
+					| TermUtils::foreground(ret == 0 ? TermColor::Green : TermColor::Red)).str();
+				std::string time_str = std::format("{:%Y-%m-%d %X}", current_time);
+				std::string line_str = std::format("{} {}", ret_sym, time_str);
+	
+				proc.putln("\n{}", TermUtils::msg_line(line_str, term_w));
+			}
+			else
+			{
+				proc.put("\n{}", (TermUtils::text(ret == 0 ? "✓ " : "✕ ")
+					| TermUtils::foreground(ret == 0 ? TermColor::Green : TermColor::Red)).str());
+			}
 		}
-		else
-		{
-			proc.put("\n{}", (TermUtils::text(ret == 0 ? "✓ " : "✕ ")
-				| TermUtils::foreground(ret == 0 ? TermColor::Green : TermColor::Red)).str());
-		}
 
-		proc.set_var("RET_VAL", ret);
-	}
+	} while (is_interactive);
 
 	co_return 0;
 }
