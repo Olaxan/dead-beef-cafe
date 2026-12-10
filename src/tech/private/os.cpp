@@ -55,7 +55,7 @@ Proc* OS::create_process(CreateProcessParams&& params)
     The process function itself, however, is not run yet. */
     int32_t pid = ++pid_counter_;
 
-    auto [iproc, success] = processes_.emplace(std::make_pair(pid, std::make_unique<Proc>(pid, this)));
+    auto [iproc, success] = processes_.try_emplace(pid, std::make_unique<Proc>(pid, this));
 
     if (!success)
         return nullptr;
@@ -109,6 +109,33 @@ void OS::kill_process(int32_t pid)
     }
 }
 
+void OS::dispatch_signal(Proc& proc, SignalType sig)
+{
+    ++signal_dispatch_depth_;
+    proc.signal_impl(sig);
+    finish_signal_dispatch();
+}
+
+void OS::finish_signal_dispatch()
+{
+    assert(signal_dispatch_depth_ > 0);
+    if (--signal_dispatch_depth_ != 0)
+        return;
+
+    auto pending_reaps = std::move(pending_process_reaps_);
+    pending_process_reaps_.clear();
+    for (int32_t pid : pending_reaps)
+        processes_.erase(pid);
+}
+
+void OS::reap_process(int32_t pid)
+{
+    if (signal_dispatch_depth_ > 0)
+        pending_process_reaps_.insert(pid);
+    else
+        processes_.erase(pid);
+}
+
 EagerTask<int32_t> OS::run_process(ProcessFn program, std::vector<std::string> args, CreateProcessParams&& params)
 {
     Proc* proc = create_process(std::forward<CreateProcessParams>(params));
@@ -122,7 +149,7 @@ EagerTask<int32_t> OS::run_process(ProcessFn program, std::vector<std::string> a
     int32_t ret = co_await proc->await_dispatch(program, std::move(args));
     proc->exit();
 
-    processes_.erase(pid);
+    reap_process(pid);
     co_return ret;
 }
 

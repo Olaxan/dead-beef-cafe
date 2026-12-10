@@ -11,6 +11,7 @@
 #include <print>
 #include <regex>
 
+#include <signal.h>
 #include <iso646.h>
 
 
@@ -67,6 +68,10 @@ ProcessTask Programs::CmdSpeak(Proc& proc, std::vector<std::string> args)
 			while (audio->is_playing(h))
 			{
 				co_await proc.wait(0.1f);
+				if (proc.has_signal(SIGTERM))
+				{
+					audio->stop(h);
+				}
 			}
 		}
 		else
@@ -95,6 +100,10 @@ ProcessTask Programs::CmdSpeak(Proc& proc, std::vector<std::string> args)
 				while (audio->is_playing(h))
 				{
 					co_await proc.wait(0.1f);
+					if (proc.has_signal(SIGTERM))
+					{
+						audio->stop(h);
+					}
 				}
 			}
 			else

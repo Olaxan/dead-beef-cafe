@@ -180,6 +180,11 @@ void Proc::add_signal_callback(SignalCallbackFn&& fn) const
 
 void Proc::signal(SignalType sig)
 {
+	owning_os->dispatch_signal(*this, sig);
+}
+
+void Proc::signal_impl(SignalType sig)
+{
 	signals_.insert(sig);
 
 	std::vector<SignalCallbackFn> empty_{};
@@ -190,7 +195,8 @@ void Proc::signal(SignalType sig)
 		fn(sig);
 	}
 
-	for (Proc* c : children)
+	std::vector<Proc*> child_snapshot(children.begin(), children.end());
+	for (Proc* c : child_snapshot)
 	{
 		c->signal(sig);
 	}

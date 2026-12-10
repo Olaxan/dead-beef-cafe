@@ -39,5 +39,6 @@ public:
 	virtual void deinit() = 0;
 	virtual AudioResult play_track(std::string_view data) = 0;
 	virtual AudioResult speak(std::string line, SpeechParams params) = 0;
+	virtual void stop(AudioHandle h) = 0;
 	virtual bool is_playing(AudioHandle h) = 0;
 };
