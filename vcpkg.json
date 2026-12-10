@@ -6,6 +6,6 @@
     "icu",
     "cli11",
     "mio",
-    "luau"
+    "sol2"
   ]
 }
