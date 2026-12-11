@@ -206,6 +206,8 @@ public:
 	/* Variant of 'dispatch' which awaits its own hosted process task. */
 	EagerTask<int32_t> await_dispatch(ProcessFn& program, std::vector<std::string> args);
 
+	/* Clear the child process list, so that child processes won't be 
+	terminated upon exit of this procedure. */
 	void detach_children();
 
 	/* --- FUNCTIONS THAT RELATE TO OS --- */
