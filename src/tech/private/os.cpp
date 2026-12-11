@@ -39,11 +39,6 @@ void OS::shutdown_os()
     state_ = DeviceState::PoweredOff;
 }
 
-void OS::reinstall_os()
-{
-
-}
-
 std::string_view OS::get_hostname() const
 {
 	return hostname_;

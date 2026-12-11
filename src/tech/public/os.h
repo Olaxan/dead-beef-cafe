@@ -45,9 +45,6 @@ public:
 	/* Shut down the host environment (and then the host). */
 	virtual void shutdown_os();
 
-	/* Reinstall the OS, setting it up fresh. */
-	virtual void reinstall_os();
-
 	/* Get the hostname of the OS. */
 	[[nodiscard]] std::string_view get_hostname() const;
 	void set_hostname(std::string_view new_name) { hostname_ = new_name; }
