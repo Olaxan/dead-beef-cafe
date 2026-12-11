@@ -38,15 +38,15 @@ EagerTask<std::optional<std::string>> write_in_statusbar(EditorState& state, Pro
 
 		const com::CommandQuery& query_in = *opt_query;
 		std::string str_in = query_in.command();
-		EditorState::HandlerReturn ret = substate.accept_input(str_in);
+		InputField::EventResponse ret = substate.feed(str_in);
 
-		if (ret == EditorState::HandlerReturn::WantExit)
+		if (ret == InputField::EventResponse::WantExit)
 		{
 			state.set_status("Save aborted.");
 			co_return std::nullopt;
 		}
 
-		if (ret == EditorState::HandlerReturn::Return)
+		if (ret == InputField::EventResponse::Return)
 		{
 			break;
 		}
@@ -179,9 +179,9 @@ ProcessTask Programs::CmdEdit(Proc& proc, std::vector<std::string> args)
 		/* Next, read the actual command and consider it based on first-byte. */
 		std::string str_in = com.command();
 
-		EditorState::HandlerReturn ret = state.accept_input(str_in);
+		InputField::EventResponse ret = state.feed(str_in);
 
-		if (ret == EditorState::HandlerReturn::WantExit)
+		if (ret == InputField::EventResponse::WantExit)
 		{
 			if (!state.is_dirty())
 				break;
@@ -189,7 +189,7 @@ ProcessTask Programs::CmdEdit(Proc& proc, std::vector<std::string> args)
 			state.set_status("The file is unsaved (Ctrl+S to save).");
 		}
 
-		if (ret == EditorState::HandlerReturn::WantSave)
+		if (ret == InputField::EventResponse::WantSave)
 		{
 			co_await handle_save(state, proc);
 		}		

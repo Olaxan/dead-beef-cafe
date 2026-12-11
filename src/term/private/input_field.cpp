@@ -63,24 +63,23 @@ void InputField::refresh_render()
 	icu::UnicodeString temp{};
 	int32_t p1 = 0;
 	int32_t p2 = copy_it_->first();
-	int32_t render_len = 0;
+	int32_t render_col = 0;
 
 	while ((p2 = copy_it_->next()) != icu::BreakIterator::DONE)
 	{
 		int32_t step = p2 - p1;
-		int32_t next_tab = (render_len == 0) ? tab_stop_length : static_cast<int32_t>(std::ceil(static_cast<float>(render_len + 1) / static_cast<float>(tab_stop_length)) * tab_stop_length);
-		int32_t space_count = next_tab - render_len;
-
 		if (chars.char32At(p1) == '\t')
 		{
-			render.padTrailing(next_tab);
-			render_len += space_count;
+			int32_t space_count = tab_stop_length - (render_col % tab_stop_length);
+			for (int32_t i = 0; i < space_count; ++i)
+				render.append(static_cast<UChar32>(' '));
+			render_col += space_count;
 		}
 		else
 		{
 			chars.extractBetween(p1, p2, temp);
 			render.append(temp);
-			render_len += step;
+			render_col += std::max(step, get_approx_point_width(chars.char32At(p1)));
 		}
 
 		p1 = p2;
@@ -413,7 +412,7 @@ InputField::EventResponse InputField::handle_event(std::string_view input, Handl
 			{
 				add_row();
 			}
-			return EventResponse::Handled;
+			return EventResponse::Return;
 		}
 		case HandlerReturn::EraseBack:
 		{

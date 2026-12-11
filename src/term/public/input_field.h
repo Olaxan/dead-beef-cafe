@@ -55,7 +55,8 @@ public:
 		Unhandled,
 		Delegated,
 		WantSave,
-		WantExit
+		WantExit,
+		Return
 	};
 
 	enum class EventFilterResponse : uint8_t
