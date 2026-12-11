@@ -4,6 +4,7 @@
 
 #include <ranges>
 #include <algorithm>
+#include <stdexcept>
 
 bool InputField::set_text(std::string_view view)
 {
@@ -28,6 +29,7 @@ void InputField::init_state()
 	--row_it_; // Move iterator to last line (not end).
 	row_ = static_cast<int32_t>((rows_.size() - 1));
 	move_end();
+	refresh_highlighting();
 }
 
 void InputField::refresh_row()
@@ -46,6 +48,57 @@ void InputField::refresh_row()
 	refresh_render();
 }
 
+void InputField::set_syntax_highlighter(std::shared_ptr<const SyntaxHighlighter> highlighter)
+{
+	highlighter_ = std::move(highlighter);
+	refresh_highlighting();
+}
+
+void InputField::refresh_highlighting()
+{
+	if (!highlighter_)
+	{
+		for (EditorRow& row : rows_)
+			row.highlight_spans.clear();
+	}
+	else
+	{
+		std::vector<icu::UnicodeString> lines;
+		lines.reserve(rows_.size());
+		for (const EditorRow& row : rows_)
+			lines.push_back(row.chars);
+
+		auto spans = highlighter_->highlight(lines);
+		if (spans.size() != rows_.size())
+			throw std::logic_error("Syntax highlighter returned an unexpected number of lines.");
+
+		auto row = rows_.begin();
+		for (std::size_t line_index = 0; line_index < spans.size(); ++line_index, ++row)
+		{
+			int32_t previous_end = 0;
+			for (const SyntaxHighlightSpan& span : spans[line_index])
+			{
+				if (span.start < previous_end || span.start < 0
+					|| span.end <= span.start || span.end > row->chars.length())
+					throw std::logic_error("Syntax highlighter returned an invalid span.");
+				previous_end = span.end;
+			}
+			row->highlight_spans = std::move(spans[line_index]);
+		}
+	}
+
+	if (!rows_.empty())
+	{
+		const auto current = row_it_;
+		for (auto row = rows_.begin(); row != rows_.end(); ++row)
+		{
+			row_it_ = row;
+			refresh_render();
+		}
+		row_it_ = current;
+	}
+}
+
 void InputField::refresh_render()
 {
 	constexpr int32_t tab_stop_length = 4;
@@ -54,6 +107,7 @@ void InputField::refresh_render()
 	icu::UnicodeString& render = row_it_->render;
 
 	render.remove();
+	row_it_->render_highlight_spans.clear();
 
 	if (chars.isEmpty())
 		return;
@@ -64,9 +118,11 @@ void InputField::refresh_render()
 	int32_t p1 = 0;
 	int32_t p2 = copy_it_->first();
 	int32_t render_col = 0;
+	std::size_t source_span_index = 0;
 
 	while ((p2 = copy_it_->next()) != icu::BreakIterator::DONE)
 	{
+		const int32_t render_start = render.length();
 		int32_t step = p2 - p1;
 		if (chars.char32At(p1) == '\t')
 		{
@@ -80,6 +136,25 @@ void InputField::refresh_render()
 			chars.extractBetween(p1, p2, temp);
 			render.append(temp);
 			render_col += std::max(step, get_approx_point_width(chars.char32At(p1)));
+		}
+
+		while (source_span_index < row_it_->highlight_spans.size()
+			&& row_it_->highlight_spans[source_span_index].end <= p1)
+			++source_span_index;
+
+		if (source_span_index < row_it_->highlight_spans.size())
+		{
+			const SyntaxHighlightSpan& source_span = row_it_->highlight_spans[source_span_index];
+			if (source_span.start < p2 && source_span.end > p1)
+			{
+				const int32_t render_end = render.length();
+				auto& render_spans = row_it_->render_highlight_spans;
+				if (!render_spans.empty() && render_spans.back().end == render_start
+					&& render_spans.back().style == source_span.style)
+					render_spans.back().end = render_end;
+				else
+					render_spans.push_back({render_start, render_end, source_span.style});
+			}
 		}
 
 		p1 = p2;
@@ -203,6 +278,7 @@ void InputField::add_row()
 	if (rows_.empty())
 	{
 		rows_.emplace_front();
+		refresh_highlighting();
 		return;
 	}
 
@@ -217,6 +293,7 @@ void InputField::add_row()
 	col_ = 0;
 	
 	refresh_row();
+	refresh_highlighting();
 	++dirty_;
 }
 
@@ -233,6 +310,7 @@ void InputField::remove_back()
 			row_it_->chars.append(pop);
 			refresh_row();
 			move_to(prev_end);
+			refresh_highlighting();
 			++dirty_;
 		}
 		return;
@@ -242,6 +320,7 @@ void InputField::remove_back()
 	col_ = col_it_->previous();
 	row_it_->chars.removeBetween(col_, curr);
 	refresh_row();
+	refresh_highlighting();
 	++dirty_;
 }
 
@@ -263,6 +342,7 @@ void InputField::remove_front()
 	/* refresh_row resets the iterator to the correct col_ value, 
 	so we don't need to worry about the iterator pos. after next(). */
 	refresh_row(); 
+	refresh_highlighting();
 }
 
 void InputField::remove_home()
@@ -271,6 +351,7 @@ void InputField::remove_home()
 	++dirty_;
 
 	refresh_row();
+	refresh_highlighting();
 }
 
 void InputField::remove_end()
@@ -288,6 +369,7 @@ void InputField::insert_utf8(std::string_view input)
 	row_it_->chars.insert(col_, u_in);
 	col_ += num_points;
 	refresh_row();
+	refresh_highlighting();
 	++dirty_;
 }
 
@@ -298,6 +380,7 @@ void InputField::replace_utf8(std::string_view input, WordBoundary bounds)
 	chars.replaceBetween(bounds.first, bounds.second, rep);
 	++dirty_;
 	refresh_row();
+	refresh_highlighting();
 }
 
 std::string InputField::as_utf8() const

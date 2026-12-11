@@ -32,7 +32,7 @@ public:
 	void set_dirty(int32_t new_dirty) { dirty_ = new_dirty; }
 
 	/* Set the save-to filepath of the file. */
-	void set_path(FilePath new_path) { path_ = std::move(new_path); }
+	void set_path(FilePath new_path);
 
 	/* Open a file and load some text from it. */
 	bool set_file(FilePath path, std::string_view str);
@@ -58,6 +58,10 @@ public:
 	/* Get a ANSI string to print this to console.
 	This should be made replaceable (it is not the editor's job). */
 	std::string get_printout() const;
+
+protected:
+
+	void update_syntax_highlighter();
 
 protected:
 

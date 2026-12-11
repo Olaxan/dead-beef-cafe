@@ -7,14 +7,43 @@
 #include <iterator>
 #include <sstream>
 #include <utility>
+#include <cctype>
+
 
 bool EditorState::set_file(FilePath path, std::string_view view)
 {
 	bool loaded = InputField::set_text(view);
 	path_ = std::move(path);
+	update_syntax_highlighter();
 	viewport_top_ = 0;
 	viewport_left_ = 0;
 	return loaded;
+}
+
+void EditorState::set_path(FilePath new_path)
+{
+	path_ = std::move(new_path);
+	update_syntax_highlighter();
+}
+
+void EditorState::update_syntax_highlighter()
+{
+	const std::string_view name = path_ ? path_->get_name() : std::string_view{};
+	const std::size_t extension_start = name.rfind('.');
+	bool is_lua = extension_start != std::string_view::npos;
+	if (is_lua)
+	{
+		const std::string_view extension = name.substr(extension_start);
+		is_lua = extension.size() == 4
+			&& std::tolower(static_cast<unsigned char>(extension[1])) == 'l'
+			&& std::tolower(static_cast<unsigned char>(extension[2])) == 'u'
+			&& std::tolower(static_cast<unsigned char>(extension[3])) == 'a';
+	}
+
+	if (is_lua)
+		set_syntax_highlighter(create_lua_syntax_highlighter());
+	else
+		set_syntax_highlighter(nullptr);
 }
 
 std::string EditorState::get_printout() const
@@ -51,7 +80,11 @@ std::string EditorState::get_printout() const
 	else if (cursor_col - viewport_left_ >= screen_width)
 		viewport_left_ = cursor_col - screen_width + 1;
 
-	auto clip_to_view = [this](const icu::UnicodeString& text, int32_t start_col, int32_t view_width)
+	auto clip_to_view = [this](
+		const icu::UnicodeString& text,
+		int32_t start_col,
+		int32_t view_width,
+		const std::vector<SyntaxHighlightSpan>* highlight_spans = nullptr)
 	{
 		icu::UnicodeString visible;
 		if (view_width <= 0)
@@ -63,6 +96,7 @@ std::string EditorState::get_printout() const
 		copy_it_->setText(text);
 		int32_t p1 = copy_it_->first();
 		int32_t p2 = p1;
+		std::size_t highlight_index = 0;
 		icu::UnicodeString cluster;
 
 		while ((p2 = copy_it_->next()) != icu::BreakIterator::DONE)
@@ -80,8 +114,32 @@ std::string EditorState::get_printout() const
 				}
 				else if (cell_end <= view_end)
 				{
-					text.extractBetween(p1, p2, cluster);
-					visible.append(cluster);
+					while (highlight_spans
+						&& highlight_index < highlight_spans->size()
+						&& (*highlight_spans)[highlight_index].end <= p1)
+						++highlight_index;
+
+					bool styled = false;
+					if (highlight_spans && highlight_index < highlight_spans->size())
+					{
+						const SyntaxHighlightSpan& span = (*highlight_spans)[highlight_index];
+						if (span.start < p2 && span.end > p1)
+						{
+							const std::string_view sgr = highlighter_->sgr(span.style);
+							if (!sgr.empty())
+								visible.append(icu::UnicodeString::fromUTF8(sgr));
+							text.extractBetween(p1, p2, cluster);
+							visible.append(cluster);
+							if (!sgr.empty())
+								visible.append(icu::UnicodeString::fromUTF8(CSI_RESET));
+							styled = true;
+						}
+					}
+					if (!styled)
+					{
+						text.extractBetween(p1, p2, cluster);
+						visible.append(cluster);
+					}
 					visible_width += cell_end - cell;
 				}
 				else
@@ -109,7 +167,8 @@ std::string EditorState::get_printout() const
 	for (; it != rows_.end() && visible_rows < content_height; ++it, ++visible_rows)
 	{
 		std::string out_str;
-		clip_to_view(it->render, viewport_left_, screen_width).first.toUTF8String(out_str);
+		clip_to_view(it->render, viewport_left_, screen_width, &it->render_highlight_spans)
+			.first.toUTF8String(out_str);
 		ss << MOVE_CURSOR_FORMAT(1, visible_rows + 1) << out_str;
 	}
 
