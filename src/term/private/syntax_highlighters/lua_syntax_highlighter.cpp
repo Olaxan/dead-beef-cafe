@@ -63,10 +63,10 @@ namespace
 
 	bool is_keyword(std::string_view token)
 	{
-		static constexpr std::array<std::string_view, 19> keywords{
+		static constexpr std::array<std::string_view, 21> keywords{
 			"and", "break", "do", "else", "elseif", "end", "for", "function",
 			"goto", "if", "in", "local", "not", "or", "repeat", "return",
-			"then", "until", "while",
+			"then", "until", "while", "await", "yield"
 		};
 		return std::find(keywords.begin(), keywords.end(), token) != keywords.end();
 	}
