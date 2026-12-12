@@ -5,21 +5,23 @@
 
 ProcessTask Programs::SysStart(Proc& proc, std::vector<std::string> args)
 {
-	proc.sys.exec("sbin/netrx", {"netrx"}, ExecParams
+	co_await proc.sys.exec("sbin/netrx", {"netrx"}, ExecParams
 	{
 		.run_in_background = true
 	});
 	
-	proc.sys.exec("sbin/nettx", {"nettx"}, ExecParams
+	co_await proc.sys.exec("sbin/nettx", {"nettx"}, ExecParams
 	{
 		.run_in_background = true
 	});
 	
-	proc.sys.exec("bin/ssh", {"ssh"}, ExecParams
+	co_await proc.sys.exec("bin/ssh", {"ssh"}, ExecParams
 	{
 		.run_in_background = true
 	});
-	
+
+	proc.detach_children();
+
 	co_return 0;
 }
 
