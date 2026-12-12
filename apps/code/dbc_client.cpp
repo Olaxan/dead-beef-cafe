@@ -223,6 +223,7 @@ int main(int argc, char* argv[])
 	std::println("\n{}", (
 		TermUtils::text("Lost connection to gateway.") 
 		| TermUtils::foreground(TermColor::BrightRed)
+		| TermUtils::blink_fast()
 		).str()
 	);
 
