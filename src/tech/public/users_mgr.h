@@ -53,6 +53,7 @@ struct CreateUserParams
 {
 	bool create_home{true};
 	bool create_usergroup{true};
+	bool is_sudoer{false};
 	int32_t uid{-1};
 	int32_t gid{-1};
 	int32_t warning_period{};
@@ -101,6 +102,9 @@ public:
 
 	/* Adds a new group to memory. If auto-commit is set, the groups/gshadow db's will also be updated.*/
 	bool add_group(std::string group_name, CreateGroupParams&& params, bool auto_commit = true);
+
+	/* Adds a new user to the sudoers file. If auto-commit is set, the groups/gshadow db's will also be updated.*/
+	bool add_sudoer(std::string username, bool auto_commit = true);
 
 	/* Add the specified user to a group, returning whether successful. */
 	bool add_user_to_group(std::string user, std::string group);

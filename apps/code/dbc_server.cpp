@@ -7,7 +7,6 @@
 #include "net_types.h"
 #include "host_utils.h"
 
-#include "os_basic.h"
 #include "prog_basic.h"
 #include "prog_net.h"
 #include "prog_world.h"
@@ -66,7 +65,7 @@ int main(int argc, char* argv[])
 
 	LinkServer& links = our_world.get_link_server();
 
-	Host* server = HostUtils::create_host<BasicOS>(our_world, "Server");
+	Host* server = HostUtils::create_host<OS>(our_world, "Server");
 
 	OS& server_os = server->get_os();
 	NetManager* server_net_mgr = server_os.get_network_manager();

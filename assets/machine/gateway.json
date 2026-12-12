@@ -119,6 +119,43 @@
       "perm_group": 5,
       "perm_users": 5
     },
+    {
+      "path": "/etc/passwd",
+      "data_type": "Text",
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 3,
+      "perm_group": 1,
+      "perm_users": 1
+    },
+    {
+      "path": "/etc/shadow",
+      "data_type": "Text",
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 0,
+      "perm_group": 0,
+      "perm_users": 0
+    },
+    {
+      "path": "/etc/sudoers",
+      "data_type": "Text",
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 0,
+      "perm_group": 0,
+      "perm_users": 0
+    },
+    {
+      "path": "/etc/group",
+      "data_type": "Text",
+      "data": { "content": "root:x:0:\ndaemon:x:1:\nbin:x:2:\nsys:x:3:\nadm:x:4:sysadmin\ntty:x:5:\ndisk:x:6:\nlp:x:7:\nmem:x:8:\nkmem:x:9:\nwheel:x:10:sysadmin\nmail:x:12:postfix\nman:x:15:\nusers:x:100:\nnogroup:x:65534:\nssh:x:105:\nsudo:x:106:sysadmin" },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 3,
+      "perm_group": 1,
+      "perm_users": 1
+    },
 	  {
       "path": "/bin/ls",
       "data_type": "Tagged",
@@ -469,6 +506,20 @@
       "perm_owner": 7,
       "perm_group": 5,
       "perm_users": 5
+    }
+  ],
+  "users": [
+    {
+      "username": "root",
+      "password": "gong",
+      "uid": 0,
+      "gid": 0,
+      "sudoer": true
+    },
+    {
+      "username": "admin",
+      "password": "hello",
+      "sudoer": true
     }
   ]
 }

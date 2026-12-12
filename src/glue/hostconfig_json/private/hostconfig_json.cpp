@@ -158,4 +158,23 @@ void DBC::JsonHostConfigurator::configure(::Host* host)
 			.content = get_content(file)
 		});
 	}
+
+	
+	/* Apply Users */
+	UsersManager* umgr = os.get_users_manager();
+
+	auto&& users = spec_->users();
+	for (std::size_t i = 0; i < users->size(); ++i)
+	{
+		auto&& user = users->Get(i);
+
+		umgr->add_user(user->username()->str(), user->password()->str(), CreateUserParams
+		{
+			.is_sudoer = user->sudoer(),
+			.uid = user->uid().value_or(-1),
+			.gid = user->gid().value_or(-1),
+			.shell_path = user->shell_path() ? user->shell_path()->str() : "",
+			.home_path = user->shell_path() ? user->home_path()->str() : "",
+		});
+	}
 }

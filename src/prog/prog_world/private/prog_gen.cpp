@@ -4,7 +4,6 @@
 #include "world.h"
 #include "host_utils.h"
 #include "os.h"
-#include "os_basic.h"
 
 #include <ftxui/dom/elements.hpp>
 #include <ftxui/screen/screen.hpp>
@@ -469,7 +468,7 @@ ProcessTask Programs::CmdGen(Proc& proc, std::vector<std::string> args)
 			}
 
 			Host& host = *it->second;
-			HostUtils::prepare_host<BasicOS>(outer_world, host);
+			HostUtils::prepare_host<OS>(outer_world, host);
 			NetManager* net = host.get_os().get_network_manager();
 			if (net == nullptr)
 			{

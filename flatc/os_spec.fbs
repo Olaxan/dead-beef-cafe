@@ -7,6 +7,7 @@ table OperatingSystemSpec
 	name:string;
 	dir_separator:string;
 	default_files:[File];
+	users:[User];
 }
 
 root_type OperatingSystemSpec;

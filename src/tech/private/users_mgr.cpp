@@ -311,6 +311,11 @@ bool UsersManager::add_user(std::string username, std::string password, CreateUs
 		}, false);
 	}
 
+	if (params.is_sudoer)
+	{
+		add_sudoer(username);
+	}
+
 	if (auto_commit)
 	{
 		write_passwd_data();
@@ -346,6 +351,19 @@ bool UsersManager::add_group(std::string group_name, CreateGroupParams&& params,
 	}
 
 	return true;
+}
+
+bool UsersManager::add_sudoer(std::string username, bool auto_commit)
+{
+	FileSystem* fs = os_.get_filesystem();
+	assert(fs);
+
+	if (auto [fid, ptr, err] = fs->get_file("/etc/sudoers", FileAccessFlags::Write); err.value() == 0)
+	{
+		ptr->append(std::format("\n{}", username));
+		return true;
+	}
+	return false;
 }
 
 bool UsersManager::add_user_to_group(std::string user, std::string group)

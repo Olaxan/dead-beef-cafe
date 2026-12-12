@@ -36,3 +36,14 @@ table File
 	perm_users:uint32;
 	extra:uint32 = null;
 }
+
+table User
+{
+	username:string;
+	password:string;
+	uid:int32 = null;
+	gid:int32 = null;
+	shell_path:string;
+	home_path:string;
+	sudoer:bool = false;
+}

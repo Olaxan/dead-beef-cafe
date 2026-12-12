@@ -8,7 +8,6 @@
 #include "host_utils.h"
 #include "uid64.h"
 
-#include "os_basic.h"
 #include "prog_basic.h"
 #include "prog_net.h"
 #include "prog_world.h"
@@ -148,7 +147,7 @@ int main(int argc, char* argv[])
 
 	our_world.init_world();
 
-	Host* client = HostUtils::create_host<BasicOS>(our_world, "Client");
+	Host* client = HostUtils::create_host<OS>(our_world, "Client");
 
 	std::ignore = DBC::JsonHostConfigurator::open(archive, "assets/machine/gateway.json")
 	.and_then([&](auto&& ptr) -> DBC::JsonHostConfigurator::OpenRetVal
@@ -215,7 +214,7 @@ int main(int argc, char* argv[])
 
 	}
 
-	// :)
+	// :) :) :)
 
 	return 0;
 }
