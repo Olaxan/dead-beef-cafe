@@ -14,6 +14,7 @@
 #include <ftxui/dom/elements.hpp>  // for separator, operator|, Element, size, xflex, text, WIDTH, hbox, vbox, EQUAL, border, GREATER_THAN
 
 #include "gen_params_generated.h"
+#include "hostconfig_json.h"
 
 #include "world_builder.h"
 #include "world_data.h"
@@ -150,6 +151,8 @@ int32_t GenerateWorld(Proc& proc)
 
 ProcessTask Programs::CmdGen(Proc& proc, std::vector<std::string> args)
 {
+
+	FileArchive& archive = *proc.owning_os->get_context().archive;
 
 	CLI::App app{"A program for importing generation data from your real system hard-drive, and using it to create a simulated internet for use within the game."};
 
@@ -469,6 +472,19 @@ ProcessTask Programs::CmdGen(Proc& proc, std::vector<std::string> args)
 
 			Host& host = *it->second;
 			HostUtils::prepare_host<OS>(outer_world, host);
+
+			std::ignore = DBC::JsonHostConfigurator::open(archive, "assets/machine/gateway.json")
+			.and_then([&](auto&& ptr) -> DBC::JsonHostConfigurator::OpenRetVal
+			{
+				ptr->configure(&host);
+				return ptr;
+			})
+			.or_else([&](std::string err) -> DBC::JsonHostConfigurator::OpenRetVal
+			{
+				std::println("Failed to configure client: {}", err);
+				return std::unexpected{err};
+			});
+
 			NetManager* net = host.get_os().get_network_manager();
 			if (net == nullptr)
 			{
