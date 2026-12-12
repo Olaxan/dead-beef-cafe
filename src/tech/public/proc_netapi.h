@@ -46,6 +46,9 @@ public:
 	Task<NetReadResultTcp> async_read_socket_tcp(FileDescriptor sock) const;
 	Task<NetReadResultIp> async_read_socket_raw(FileDescriptor sock) const;
 
+	Task<NetReadResultFrame> async_read_rx() const;
+	Task<NetReadResultIp> async_read_tx() const;
+
 	Task<size_t> async_write_socket(FileDescriptor sock, std::string bytes) const;
 	Task<size_t> async_write_socket_raw(FileDescriptor sock, ip::IpPackage&& package) const;
 

@@ -26,6 +26,7 @@ EagerTask<int32_t> ArpDelay(Proc& proc, ip::IpPackage&& packet, Address6 dest_ad
 {
 	OS& os = *proc.owning_os;
 	NetManager* net = os.get_network_manager();
+	ProcNetApi& netapi = proc.net;
 
 	ip::IpPackage local_packet = std::move(packet);
 
@@ -75,6 +76,7 @@ ProcessTask Programs::SrvNetTx(Proc& proc, std::vector<std::string> args)
 
 	OS& os = *proc.owning_os;
 	NetManager* net = os.get_network_manager();
+	ProcNetApi& netapi = proc.net;
 
 	FileAccessFlags flags = FileAccessFlags::Create | FileAccessFlags::Write | FileAccessFlags::Append;
 	FileScope log{proc, log_path, flags};
@@ -99,7 +101,15 @@ ProcessTask Programs::SrvNetTx(Proc& proc, std::vector<std::string> args)
 
 	while (not proc.has_signal(SIGTERM))
 	{
-		ip::IpPackage packet = co_await net->async_read_tx();
+		auto exp_packet = co_await netapi.async_read_tx();
+
+		if (not exp_packet)
+		{
+			proc.warnln("No packet (interrupted).");
+			continue;
+		}
+
+		ip::IpPackage packet = std::move(*exp_packet);
 
 		if (auto exp_dest_ip = Address6::from_bytes(packet.dest_ip()))
 		{

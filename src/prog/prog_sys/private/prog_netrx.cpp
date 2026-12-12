@@ -147,12 +147,19 @@ ProcessTask Programs::SrvNetRx(Proc& proc, std::vector<std::string> args)
 
 	while (not proc.has_signal(SIGTERM))
 	{
-		ip::DataFrame frame = co_await net->async_read_rx();
+		auto exp_frame = co_await netapi.async_read_rx();
+
+		if (not exp_frame)
+		{
+			proc.warnln("No frame (interrupted).");
+			continue;
+		}
+
+		const ip::DataFrame& frame = *exp_frame;
 
 		if (not frame_is_for_us(frame))
 		{
 			proc.warnln("Discarding frame with incorrect address.");
-			std::println("Warning: incorrect frame address: {} (ours is {}).", frame.dest_mac(), net->get_mac());
 			continue;
 		}
 

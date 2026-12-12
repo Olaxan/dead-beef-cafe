@@ -60,6 +60,7 @@ struct OpenSocketEntry
 using NetReadResult = std::expected<std::string, std::error_condition>;
 using NetReadResultIp = std::expected<ip::IpPackage, std::error_condition>;
 using NetReadResultTcp = std::expected<ip::TcpPacket, std::error_condition>;
+using NetReadResultFrame = std::expected<ip::DataFrame, std::error_condition>;
 
 enum class RouteType
 {

@@ -15,6 +15,7 @@
 #include <functional>
 #include <system_error>
 
+#include <signal.h>
 #include <iso646.h>
 
 ProcessTask SSHSession(Proc& proc, std::vector<std::string> args)
@@ -77,7 +78,7 @@ ProcessTask Programs::CmdSshServer(Proc& proc, std::vector<std::string> args)
 		proc.errln("Failed to set socket 22 as a listening connection.");
 	}
 
-	while (netapi.socket_is_open(fd))
+	while (not proc.has_signal(SIGTERM) && netapi.socket_is_open(fd))
 	{
 		proc.putln("Waiting for connections ({}:{})...", local_ip, 22);
 		DescriptorResult exp_con = co_await netapi.async_accept_socket(fd);
