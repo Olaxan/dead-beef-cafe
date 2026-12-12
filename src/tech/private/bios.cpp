@@ -5,6 +5,9 @@
 
 ProcessTask Programs::SysStart(Proc& proc, std::vector<std::string> args)
 {
+	OS* os = proc.owning_os;
+	assert(os);
+	
 	co_await proc.sys.exec("sbin/netrx", {"netrx"}, ExecParams
 	{
 		.run_in_background = true
