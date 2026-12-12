@@ -31,11 +31,7 @@ namespace Programs
 	ProcessTask CmdUserAdd(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdGroupAdd(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdUser(Proc& proc, std::vector<std::string> args);
-	
-	/* Services */
-	ProcessTask SrvNetRx(Proc& proc, std::vector<std::string> args);
-	ProcessTask SrvNetTx(Proc& proc, std::vector<std::string> args);
-	ProcessTask SrvNetArp(Proc& proc, std::vector<std::string> args);
+
 
 	/* File management */
 	ProcessTask CmdList(Proc& proc, std::vector<std::string> args);

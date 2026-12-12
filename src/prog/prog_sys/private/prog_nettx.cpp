@@ -1,4 +1,4 @@
-#include "prog_basic.h"
+#include "prog_sys.h"
 
 #include "os.h"
 #include "net_types.h"

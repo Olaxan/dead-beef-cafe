@@ -35,15 +35,15 @@ public:
 	using SchedulerFn = std::function<void()>;
 
 	OS();
-	virtual ~OS();
+	~OS();
 
 	void setup(GameServices serv, HostContext ctx);
 
 	/* Start the host environment (and then the host). */
-	virtual void start_os();
+	void start_os();
 
 	/* Shut down the host environment (and then the host). */
-	virtual void shutdown_os();
+	void shutdown_os();
 
 	/* Get the hostname of the OS. */
 	[[nodiscard]] std::string_view get_hostname() const;
