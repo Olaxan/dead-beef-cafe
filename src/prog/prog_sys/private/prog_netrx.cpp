@@ -19,6 +19,7 @@
 #include <functional>
 #include <tuple>
 
+#include <signal.h>
 #include <iso646.h>
 
 
@@ -26,6 +27,7 @@ ProcessTask Programs::SrvNetRx(Proc& proc, std::vector<std::string> args)
 {
 	OS& os = *proc.owning_os;
 	NetManager* net = os.get_network_manager();
+	ProcNetApi& netapi = proc.net;
 
 	FileAccessFlags flags = FileAccessFlags::Create | FileAccessFlags::Write | FileAccessFlags::Append;
 	FileScope log{proc, "/var/log/rx.log", flags};
@@ -143,7 +145,7 @@ ProcessTask Programs::SrvNetRx(Proc& proc, std::vector<std::string> args)
 	* 3. Otherwise dump it into the TX queue for the dispatcher to handle (or discard).
 	*/
 
-	while (true)
+	while (not proc.has_signal(SIGTERM))
 	{
 		ip::DataFrame frame = co_await net->async_read_rx();
 

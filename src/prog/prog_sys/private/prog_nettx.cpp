@@ -19,6 +19,7 @@
 #include <functional>
 #include <tuple>
 
+#include <signal.h>
 #include <iso646.h>
 
 EagerTask<int32_t> ArpDelay(Proc& proc, ip::IpPackage&& packet, Address6 dest_addr)
@@ -96,7 +97,7 @@ ProcessTask Programs::SrvNetTx(Proc& proc, std::vector<std::string> args)
 	net->register_node();
 	proc.putln("Registered netnode.");
 
-	while (true)
+	while (not proc.has_signal(SIGTERM))
 	{
 		ip::IpPackage packet = co_await net->async_read_tx();
 
