@@ -498,6 +498,26 @@
       "extra": 2
     },
     {
+      "path": "/sbin/netrx",
+      "data_type": "Tagged",
+      "data": { "tags": ["netrx"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 4,
+      "perm_group": 4,
+      "perm_users": 4
+    },
+    {
+      "path": "/sbin/nettx",
+      "data_type": "Tagged",
+      "data": { "tags": ["nettx"] },
+      "owner_uid": 0,
+      "owner_gid": 0,
+      "perm_owner": 4,
+      "perm_group": 4,
+      "perm_users": 4
+    },
+    {
       "path": "/bin/lua",
       "data_type": "Tagged",
       "data": { "tags": ["lua"] },

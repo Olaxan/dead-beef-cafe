@@ -4,6 +4,8 @@
 #include "proc.h"
 #include "filesystem.h"
 
+#include "bios.h"
+
 #include "game_srv.h"
 #include "timer_base.h"
 
@@ -31,12 +33,20 @@ void OS::setup(GameServices serv, HostContext ctx)
 
 void OS::start_os()
 {
-    state_ = DeviceState::PoweredOn;
+    if (state_ == DeviceState::PoweredOn || state_ == DeviceState::Starting)
+        return;
+
+    state_ = DeviceState::Starting;
+    run_process(Programs::SysStart, {"init"});
 }
 
 void OS::shutdown_os()
 {
-    state_ = DeviceState::PoweredOff;
+    if (state_ == DeviceState::PoweredOff || state_ == DeviceState::Stopping)
+        return;
+
+    state_ = DeviceState::Stopping;
+    run_process(Programs::SysStop, {"stop"});
 }
 
 std::string_view OS::get_hostname() const

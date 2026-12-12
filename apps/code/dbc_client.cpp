@@ -12,6 +12,7 @@
 #include "prog_net.h"
 #include "prog_world.h"
 #include "prog_lua.h"
+#include "prog_sys.h"
 
 #include "proto/query.pb.h"
 #include "proto/reply.pb.h"
@@ -133,7 +134,10 @@ int main(int argc, char* argv[])
 		{"load", Programs::CmdLoad},
 		{"gen", Programs::CmdGen},
 		{"arget", Programs::CmdArchive},
-		{"lua", Programs::CmdLua}
+		{"lua", Programs::CmdLua},
+		{"netrx", Programs::SrvNetRx},
+		{"nettx", Programs::SrvNetTx},
+		{"netarp", Programs::SrvNetArp}
 	};
 
 	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");
@@ -196,6 +200,8 @@ int main(int argc, char* argv[])
 		.writer = std::move(local_writer),
 		.reader = std::move(local_reader),
 	});
+
+	client_os.start_os();
 
 	while (client_os.process_is_running(shell_pid))
 	{

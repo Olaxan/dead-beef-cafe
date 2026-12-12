@@ -1,4 +1,4 @@
-#include "prog_basic.h"
+#include "prog_sys.h"
 
 #include "os.h"
 #include "net_types.h"
@@ -20,6 +20,7 @@
 #include <tuple>
 
 #include <iso646.h>
+
 
 ProcessTask Programs::SrvNetRx(Proc& proc, std::vector<std::string> args)
 {
