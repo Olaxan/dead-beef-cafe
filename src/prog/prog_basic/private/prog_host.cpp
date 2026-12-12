@@ -60,7 +60,12 @@ ProcessTask Programs::CmdShutdown(Proc& proc, std::vector<std::string> args)
 			continue;
 	
 		proc.putln("Stopping '{}' ({})...", name, pid);
+		co_await proc.wait(.5f);
+		
 		os->kill_process(pid);
+
+		if (pid == proc.get_leader_pid())
+			continue;
 	
 		std::size_t attempts{0};
 		while(os->process_is_running(pid))

@@ -546,6 +546,11 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 		int32_t ret = co_await ProcessSubCmdPipeline(proc, subcmd, background);
 		proc.set_var("RET_VAL", ret);
 
+		if (proc.has_signal(SIGTERM))
+		{
+			co_return 1;
+		}
+
 		/* --- COMMAND DONE, print status line --- */
 		if (is_interactive)
 		{
@@ -567,7 +572,7 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 			}
 		}
 
-	} while (is_interactive);
+	} while (is_interactive && not proc.has_signal(SIGTERM));
 
 	proc.detach_children();
 

@@ -227,6 +227,7 @@ public:
 	/* --- FUNCTIONS THAT RELATE TO SESSION --- */
 
 	int32_t get_pid() const { return pid; }
+	int32_t get_leader_pid() const { return leader_pid_; };
 
 	int32_t set_sid();
 	int32_t get_sid() const;
@@ -293,6 +294,8 @@ protected:
 	FileDescriptor descriptor_counter_{3};
 
 	std::unordered_map<std::string, std::string> envvars_;
+
+	int32_t leader_pid_{-1};
 
 	friend OS;
 };
