@@ -45,9 +45,39 @@ ProcessTask Programs::CmdBoot(Proc& proc, std::vector<std::string> args)
 
 ProcessTask Programs::CmdShutdown(Proc& proc, std::vector<std::string> args)
 {
-	OS& os = *proc.owning_os;
-	proc.putln("Shutting down {0}...", os.get_hostname());
-	os.set_state(DeviceState::PoweredOff);
+	OS* os = proc.owning_os;
+	assert(os);
+
+	std::vector<std::pair<int32_t, std::string>> running;
+	os->get_processes([&running](const Proc& process)
+	{
+		running.emplace_back(process.get_pid(), process.get_name());
+	});
+
+	for (auto&& [pid, name] : running)
+	{
+		if (pid == proc.get_pid())
+			continue;
+	
+		proc.putln("Stopping '{}' ({})...", name, pid);
+		os->kill_process(pid);
+	
+		std::size_t attempts{0};
+		while(os->process_is_running(pid))
+		{
+			co_await proc.wait(1.f);
+			proc.putln("{}: awaiting process exit ({}).", name, attempts);
+			if (++attempts > 10)
+			{
+				proc.errln("shutdown: failed to stop process.");
+				co_return 1;
+			}
+		}
+	}
+
+	proc.putln("Executing shutdown handler.");
+	
+	os->shutdown_os();
 
 	co_return 0;
 }

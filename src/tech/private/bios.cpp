@@ -5,7 +5,10 @@
 
 ProcessTask Programs::SysStart(Proc& proc, std::vector<std::string> args)
 {
-	proc.sys.exec("sbin/netrx", {"netrx"}, ExecParams
+	OS* os = proc.owning_os;
+	assert(os);
+
+	co_await proc.sys.exec("sbin/netrx", {"netrx"}, ExecParams
 	{
 		.run_in_background = true
 	});
@@ -19,7 +22,11 @@ ProcessTask Programs::SysStart(Proc& proc, std::vector<std::string> args)
 	{
 		.run_in_background = true
 	});
-	
+
+	proc.detach_children();
+
+	os->set_state(DeviceState::PoweredOn);
+
 	co_return 0;
 }
 
@@ -39,7 +46,6 @@ ProcessTask Programs::SysStop(Proc& proc, std::vector<std::string> args)
 		if (pid == proc.get_pid())
 			continue;
 	
-		proc.putln("Stopping '{}' ({})...", name, pid);
 		os->kill_process(pid);
 	
 		while(os->process_is_running(pid))
@@ -48,6 +54,7 @@ ProcessTask Programs::SysStop(Proc& proc, std::vector<std::string> args)
 		}
 	}
 
-	proc.putln("Stopping device.");
+	os->set_state(DeviceState::PoweredOff);
+
 	co_return 0;
 }
