@@ -142,6 +142,7 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 		if (not prog)
 		{
 			proc.errln("exec: {}.", prog.error().message());
+			proc.fs.close(fd);
 			co_return 1;
 		}
 

@@ -8,6 +8,24 @@
 #include <string>
 #include <vector>
 
+std::string_view skip_shebang(std::string_view original)
+{
+	using namespace std::string_view_literals;
+
+	if (original.empty())
+		return original;
+
+	if (original.starts_with("#!"sv))
+	{
+		if (std::size_t pos = original.find_first_of('\n'); pos != std::string_view::npos)
+		{
+			return original.substr(pos);
+		}
+	}
+
+	return original;
+}
+
 ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 {
 	CLI::App app{"Run Lua scripts."};
@@ -39,7 +57,7 @@ ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 	{
 		if (auto exp_read = proc.fs.read(*exp_fd))
 		{
-			co_return co_await LuaRuntime::run_script(proc, path, *exp_read);
+			co_return (co_await LuaRuntime::run_script(proc, path, skip_shebang(*exp_read)));
 		}
 		else
 		{
