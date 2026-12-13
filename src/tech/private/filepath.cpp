@@ -35,9 +35,6 @@ void FilePath::make()
 	if (!relative_)
 		path_.insert(0, "/");
 
-	// if (path_.back() == '/')
-	// 	path_.pop_back();
-
 	valid_ = !path_.empty();
 }
 
