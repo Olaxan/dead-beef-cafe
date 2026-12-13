@@ -120,7 +120,7 @@ std::optional<FilePath> ProcSysApi::find_shebang(FilePath path) const
 		if (not view.starts_with("#!"sv))
 			return std::nullopt;
 			
-		if (std::size_t endl = view.find_first_of('\n'); endl != std::string_view::npos)
+		if (std::size_t endl = view.find_first_of("\r\n\t "sv); endl != std::string_view::npos)
 		{
 			return view.substr(2U, endl - 2U);
 		}

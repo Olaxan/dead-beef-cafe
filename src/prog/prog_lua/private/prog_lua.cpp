@@ -17,7 +17,7 @@ std::string_view skip_shebang(std::string_view original)
 
 	if (original.starts_with("#!"sv))
 	{
-		if (std::size_t pos = original.find_first_of('\n'); pos != std::string_view::npos)
+		if (std::size_t pos = original.find_first_of("\n\t "sv); pos != std::string_view::npos)
 		{
 			return original.substr(pos);
 		}
