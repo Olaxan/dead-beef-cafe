@@ -119,6 +119,13 @@ std::wstring DbcWin::read_console_input_w()
 	return result;
 }
 
+bool DbcWin::wait_skip()
+{
+	HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+	DWORD result = WaitForSingleObject(input, 100); // milliseconds
+    return (result == WAIT_TIMEOUT);
+}
+
 std::string DbcWin::utf16_to_utf8(const std::wstring& wstr)
 {
 	if (wstr.empty()) return std::string();

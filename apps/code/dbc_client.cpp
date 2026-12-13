@@ -205,6 +205,9 @@ int main(int argc, char* argv[])
 
 	while (client_os.process_is_running(shell_pid))
 	{
+		if (DbcWin::wait_skip())
+			continue;
+
 		std::wstring wide_in = DbcWin::read_console_input_w();
 		std::string utf8_in = DbcWin::utf16_to_utf8(wide_in);
 

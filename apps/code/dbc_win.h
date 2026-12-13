@@ -21,6 +21,9 @@ namespace DbcWin
 	/* Read Unicode (UTF-16) input from console */
 	std::wstring read_console_input_w();
 
+	/* Wait 100ms and if nothing was given, skip. */
+	bool wait_skip();
+
 	std::string utf16_to_utf8(const std::wstring& wstr);
 
 	std::string fetch_terminal_events();
