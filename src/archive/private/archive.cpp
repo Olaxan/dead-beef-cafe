@@ -8,6 +8,18 @@
 
 FileArchive::FileArchive() = default;
 
+std::optional<ArHandle> FileArchive::get_by_name(std::string_view name) const
+{
+	for (auto&& src : sources_)
+	{
+		if (auto opt_idx = src.ptr->find_by_name(name); opt_idx.has_value())
+		{
+			return ArHandle{src.id, *opt_idx};
+		}
+	}
+	return std::nullopt;
+}
+
 std::vector<ArHandle> FileArchive::get_by_tags(std::span<const std::string> tags, RequireTagMode mode) const
 {
 	std::vector<ArHandle> out;

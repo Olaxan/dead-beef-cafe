@@ -67,6 +67,16 @@ std::optional<SourceIdx> DatasourcePrograms::get_one_by_tags(std::span<const std
 	return tags_.get_one_by_tags(tags, mode);
 }
 
+std::optional<SourceIdx> DatasourcePrograms::find_by_name(std::string_view name) const
+{
+	for (auto&& prog : execs_)
+	{
+		if (prog.second.name == name)
+			return prog.first;
+	}
+	return std::nullopt;
+}
+
 std::optional<SourceIdx> DatasourcePrograms::find_by_digest(std::string_view data) const
 {
 	return digests_.find(data);

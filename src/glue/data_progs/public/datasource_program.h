@@ -9,7 +9,7 @@
 #include <string>
 #include <span>
 
-class DatasourcePrograms : public IDatasource<ProcessFn>
+class DatasourcePrograms final : public IDatasource<ProcessFn>
 {
 	struct ProgData
 	{
@@ -31,6 +31,7 @@ public:
 	std::vector<SourceIdx> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<SourceIdx> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
+	std::optional<SourceIdx> find_by_name(std::string_view name) const override;
 	std::optional<SourceIdx> find_by_digest(std::string_view data) const override;
 
 	std::optional<ProcessFn> get(SourceIdx handle) const override;
