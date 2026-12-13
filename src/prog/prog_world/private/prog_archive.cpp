@@ -51,11 +51,15 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	struct FetchParams
 	{
 		std::vector<std::string> filenames;
+		std::vector<std::string> tags;
+		RequireTagMode tag_mode = RequireTagMode::All;
 		FilePath out_path{};
 	} fetch_params;
 	
 	CLI::App* fetch = app.add_subcommand("fetch", "Fetch a specific file from the archive.");
-	fetch->add_option("FILENAMES", fetch_params.filenames, "Names of assets to download.")->required();
+	fetch->add_option("FILENAMES", fetch_params.filenames, "Names of assets to download.");
+	fetch->add_option("-t,--tags", fetch_params.tags, "Download all assets matching these tags.");
+	fetch->add_option("-m,--mode", fetch_params.tag_mode, "Whether to require all tags matched, or only some.")->capture_default_str();
 	fetch->add_option("-o,--output-file", fetch_params.out_path, "Where to download a single queried file.");
 
 	try
@@ -120,6 +124,24 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 
 	if (app.got_subcommand(fetch))
 	{
+		if (fetch_params.filenames.empty() && fetch_params.tags.empty())
+		{
+			proc.errln("Specify asset filenames or use -t/--tags.");
+			co_return 1;
+		}
+
+		if (not fetch_params.filenames.empty() && not fetch_params.tags.empty())
+		{
+			proc.errln("Asset filenames and -t/--tags cannot be used together.");
+			co_return 1;
+		}
+
+		if (not fetch_params.tags.empty() && fetch_params.out_path.is_valid_path())
+		{
+			proc.errln("The -o/--output-file option cannot be used with -t/--tags.");
+			co_return 1;
+		}
+
 		if (fetch_params.filenames.size() > 1 && fetch_params.out_path.is_valid_path())
 		{
 			proc.errln("The -o/--output-file option cannot be used when fetching multiple files.");
@@ -127,19 +149,53 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 		}
 
 		bool failed = false;
-		for (const std::string& filename : fetch_params.filenames)
+		std::vector<ArHandle> handles;
+
+		if (not fetch_params.tags.empty())
 		{
-			auto handle = ar->get_by_name(filename);
-			if (not handle)
+			handles = ar->get_by_tags(fetch_params.tags, fetch_params.tag_mode);
+			if (handles.empty())
 			{
-				proc.errln("No archive asset named '{}'.", filename);
-				failed = true;
-				continue;
+				proc.warnln("No files found.");
+			}
+		}
+		else
+		{
+			for (const std::string& filename : fetch_params.filenames)
+			{
+				auto handle = ar->get_by_name(filename);
+				if (not handle)
+				{
+					proc.errln("No archive asset named '{}'.", filename);
+					failed = true;
+					continue;
+				}
+				handles.push_back(*handle);
+			}
+		}
+
+		for (ArHandle handle : handles)
+		{
+			FilePath out_path = fetch_params.out_path;
+			if (not out_path.is_valid_path())
+			{
+				auto archive_name = ar->try_get_name(handle);
+				if (not archive_name)
+				{
+					proc.errln("Could not determine archive filename for asset.");
+					failed = true;
+					continue;
+				}
+
+				std::string_view name = *archive_name;
+				auto slash = name.find_last_of("/\\");
+				if (slash != std::string_view::npos)
+					name.remove_prefix(slash + 1);
+
+				out_path = FilePath(std::string(name));
 			}
 
-			FilePath out_path{filename};
-
-			fetch_file(*handle, out_path);
+			fetch_file(handle, out_path);
 		}
 
 		if (failed)

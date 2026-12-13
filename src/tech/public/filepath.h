@@ -8,11 +8,10 @@ class FilePath
 {
 public:
 
-	FilePath(std::string path);
+	FilePath(std::string path = "");
 	FilePath(const FilePath& path, std::string_view file);
 	FilePath(const char* path) : FilePath(std::string(path)) {}
 	FilePath(std::string_view path) : FilePath(std::string(path)) {}
-	FilePath() : FilePath("") {}
 
 	auto operator <=> (const FilePath& other) const
 	{
