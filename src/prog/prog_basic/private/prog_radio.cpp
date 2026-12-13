@@ -62,7 +62,7 @@ ProcessTask Programs::CmdRadio(Proc& proc, std::vector<std::string> args)
 
     if (not res)
     {
-        proc.errln("radio: {}.", res.error().what());
+        proc.errln("radio: '{}': {}.", params.path, res.error().what());
         co_return 1;
     }
 
