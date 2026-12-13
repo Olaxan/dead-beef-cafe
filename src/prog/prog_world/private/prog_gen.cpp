@@ -484,14 +484,14 @@ ProcessTask Programs::CmdGen(Proc& proc, std::vector<std::string> args)
 				std::println("Failed to configure client: {}", err);
 				return std::unexpected{err};
 			});
-
+			
 			NetManager* net = host.get_os().get_network_manager();
 			if (net == nullptr)
 			{
 				proc.errln("Generated host '{}' has no network manager.", uid);
 				return nullptr;
 			}
-
+			
 			net->set_primary_ip(address);
 			return net;
 		};

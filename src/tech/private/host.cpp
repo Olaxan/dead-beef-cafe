@@ -40,7 +40,7 @@ OS& Host::get_os()
 
 bool Host::start_host()
 {
-    if (state_ == DeviceState::PoweredOff || state_ == DeviceState::Starting)
+    if (state_ == DeviceState::PoweredOn || state_ == DeviceState::Starting)
         return false;
 
     state_ = DeviceState::Starting;

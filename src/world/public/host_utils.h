@@ -23,7 +23,6 @@ namespace HostUtils
 	void prepare_host(World& world, Host& host)
 	{
 		create_os<T_OS>(world, host);
-		host.start_host();
 	}
 
 	template<std::derived_from<OS> T_OS>
