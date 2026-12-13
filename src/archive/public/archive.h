@@ -70,8 +70,6 @@ inline Uid64 FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
 
 	source_map_[rand_id] = idx;
 
-	std::println("Installed datasource '{}' at {}.", name, rand_id);
-
 	return rand_id;
 }
 
