@@ -38,7 +38,12 @@ void ProcFsApi::register_descriptors()
 	}
 }
 
-std::expected<FileDescriptor, std::error_condition> ProcFsApi::open(FilePath path, FileAccessFlags flags)
+bool ProcFsApi::is_valid_descriptor(FileDescriptor fd) const
+{
+	return fd_table_.contains(fd);
+}
+
+std::expected<FileScope, std::error_condition> ProcFsApi::open(FilePath path, FileAccessFlags flags)
 {
 
 	if (path.is_relative())
@@ -63,7 +68,7 @@ std::expected<FileDescriptor, std::error_condition> ProcFsApi::open(FilePath pat
 		FileDescriptor fd = proc.get_descriptor();
 		++ret.second->instance_count;
 		fd_table_[fd] = ret;
-		return fd;
+		return FileScope{proc, fd};
 	}
 	else if (FileSystem::has_flag<FileAccessFlags>(flags, FileAccessFlags::Create))
 	{
@@ -85,7 +90,7 @@ std::expected<FileDescriptor, std::error_condition> ProcFsApi::open(FilePath pat
 			FileDescriptor fd = proc.get_descriptor();
 			++ret.second->instance_count;
 			fd_table_[fd] = ret;
-			return fd;
+			return FileScope{proc, fd};
 		}
 		else
 		{

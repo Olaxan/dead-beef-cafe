@@ -73,17 +73,23 @@ EagerTask<int32_t> ArpDelay(Proc& proc, ip::IpPackage&& packet, Address6 dest_ad
 ProcessTask Programs::SrvNetTx(Proc& proc, std::vector<std::string> args)
 {
 	const std::string log_path = "/var/log/tx.log";
+	const FileAccessFlags log_flags = FileAccessFlags::Create | FileAccessFlags::Write | FileAccessFlags::Append;
 
 	OS& os = *proc.owning_os;
 	NetManager* net = os.get_network_manager();
 	ProcNetApi& netapi = proc.net;
 
-	FileAccessFlags flags = FileAccessFlags::Create | FileAccessFlags::Write | FileAccessFlags::Append;
-	FileScope log{proc, log_path, flags};
-	proc.set_writer([log = std::move(log)](Proc& wproc, WriteInput str)
+	if (auto log_scope = proc.fs.open(log_path, log_flags))
 	{
-		if (str) { std::ignore = log.write(*str); }
-	});
+		proc.set_writer([log = std::move(*log_scope)](Proc& wproc, WriteInput str)
+		{
+			if (str) { std::ignore = log.write(*str); }
+		});
+	}
+	else
+	{
+		proc.warnln("nettx: '{}': {}.", log_path, log_scope.error().message());
+	}
 
 	if (not net->get_primary_ip().is_valid())
 	{

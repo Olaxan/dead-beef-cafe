@@ -86,9 +86,9 @@ EagerTask<bool> handle_save(EditorState& state, Proc& proc)
 
 	if (auto opt_path = state.get_path(); opt_path.has_value())
 	{
-		if (auto exp_fd = proc.fs.open(*opt_path, FileAccessFlags::Write | FileAccessFlags::Create))
+		if (auto scope = proc.fs.open(*opt_path, FileAccessFlags::Write | FileAccessFlags::Create))
 		{
-			FileDescriptor fd = exp_fd.value();
+			FileDescriptor fd = scope->fd();
 
 			if (auto exp_write = proc.fs.write(fd, state.as_utf8()))
 			{
@@ -104,7 +104,7 @@ EagerTask<bool> handle_save(EditorState& state, Proc& proc)
 		}
 		else
 		{
-			state.set_status(std::format("Save failed ({}): {}.", *opt_path, exp_fd.error().message()));
+			state.set_status(std::format("Save failed ({}): {}.", *opt_path, scope.error().message()));
 			co_return false;
 		}
 	}
@@ -135,9 +135,9 @@ ProcessTask Programs::CmdEdit(Proc& proc, std::vector<std::string> args)
 		if (path.is_relative())
 			path.prepend(proc.get_var("PWD"));
 
-		if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Read | FileAccessFlags::Create))
+		if (auto scope = proc.fs.open(path, FileAccessFlags::Read | FileAccessFlags::Create))
 		{
-			FileDescriptor fd = exp_fd.value();
+			FileDescriptor fd = scope->fd();
 
 			if (auto exp_read =  proc.fs.read(fd))
 			{
@@ -152,7 +152,7 @@ ProcessTask Programs::CmdEdit(Proc& proc, std::vector<std::string> args)
 		}
 		else
 		{
-			state.set_status(std::format("Failed to open '{}': {}.", path, exp_fd.error().message()));
+			state.set_status(std::format("Failed to open '{}': {}.", path, scope.error().message()));
 		}
 
 	}

@@ -5,18 +5,9 @@
 
 #include <print>
 
-FileScope::FileScope(Proc& proc, FilePath path, FileAccessFlags flags)
-: proc_(proc)
-{
-	if (auto exp_fd = proc.fs.open(path, flags))
-	{
-		fd_ = exp_fd.value();
-	}
-	else
-	{
-		proc.errln("Failed to open '{}': {}.", path, exp_fd.error().message());
-	}
-}
+FileScope::FileScope(Proc& proc, FileDescriptor fd)
+: proc_(proc), fd_(fd)
+{ }
 
 FileScope::FileScope(FileScope&& other)
 : proc_(other.proc_), fd_(other.fd_)
@@ -34,11 +25,13 @@ FileScope::~FileScope()
 
 std::expected<size_t, std::error_condition> FileScope::write(std::string data) const
 {
+	assert(proc_.fs.is_valid_descriptor(fd_));
 	return proc_.fs.write(fd_, data);
 }
 
 std::expected<std::string_view, std::error_condition> FileScope::read() const
 {
+	assert(proc_.fs.is_valid_descriptor(fd_));
 	return proc_.fs.read(fd_);
 }
 

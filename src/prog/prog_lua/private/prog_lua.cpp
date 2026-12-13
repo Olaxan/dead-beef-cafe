@@ -53,9 +53,11 @@ ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 	if (path.is_relative())
 			path.prepend(proc.get_var("PWD"));
 
-	if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Read))
+	if (auto scope = proc.fs.open(path, FileAccessFlags::Read))
 	{
-		if (auto exp_read = proc.fs.read(*exp_fd))
+		FileDescriptor fd = scope->fd();
+
+		if (auto exp_read = proc.fs.read(fd))
 		{
 			co_return (co_await LuaRuntime::run_script(proc, path, skip_shebang(*exp_read)));
 		}
@@ -67,7 +69,7 @@ ProcessTask Programs::CmdLua(Proc& proc, std::vector<std::string> args)
 	}
 	else
 	{
-		proc.warnln("lua: '{}': {}.", path, exp_fd.error().message());
+		proc.warnln("lua: '{}': {}.", path, scope.error().message());
 		co_return 1;
 	}
 

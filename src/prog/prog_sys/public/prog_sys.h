@@ -13,5 +13,4 @@ namespace Programs
 	ProcessTask SrvBoot(Proc& proc, std::vector<std::string> args);
 	ProcessTask SrvNetRx(Proc& proc, std::vector<std::string> args);
 	ProcessTask SrvNetTx(Proc& proc, std::vector<std::string> args);
-	ProcessTask SrvNetArp(Proc& proc, std::vector<std::string> args);
 };

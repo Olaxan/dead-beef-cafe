@@ -58,9 +58,9 @@ ProcessTask Programs::CmdTouch(Proc& proc, std::vector<std::string> args)
 		if (path.is_relative())
 			path.prepend(proc.get_var("PWD"));
 
-		if (auto exp_fd = proc.fs.open(path, flags))
+		if (auto scope = proc.fs.open(path, flags))
 		{
-			std::ignore = proc.fs.write(*exp_fd, "");
+			std::ignore = scope->write("");
 			++num_updated;
 		}
 	}

@@ -128,9 +128,9 @@ std::optional<FilePath> ProcSysApi::find_shebang(FilePath path) const
 		return std::nullopt;
 	};
 
-	if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Read))
+	if (auto scope = proc.fs.open(path, FileAccessFlags::Read))
 	{
-		FileDescriptor fd = exp_fd.value();
+		FileDescriptor fd = scope->fd();
 
 		if (auto exp_read = proc.fs.read(fd))
 		{
@@ -143,9 +143,9 @@ std::optional<FilePath> ProcSysApi::find_shebang(FilePath path) const
 
 Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, ExecParams&& params)
 {
-	if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Execute))
+	if (auto scope = proc.fs.open(path, FileAccessFlags::Execute))
 	{
-		FileDescriptor fd = exp_fd.value();
+		FileDescriptor fd = scope->fd();
 
 		auto exp_meta = proc.fs.get_metadata(fd);
 		if (not exp_meta)
@@ -196,7 +196,7 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 	}
 	else
 	{
-		proc.warnln("exec: failed to open '{}': {}.", path, exp_fd.error().message());
+		proc.warnln("exec: failed to open '{}': {}.", path, scope.error().message());
 		co_return 1;
 	}
 }

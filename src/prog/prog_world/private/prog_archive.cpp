@@ -100,12 +100,12 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	{
 		path.make_absolute(proc.get_var("PWD"));
 
-		if (auto res = fs.open(path, FileAccessFlags::Create | FileAccessFlags::Write))
+		if (auto scope = fs.open(path, FileAccessFlags::Create | FileAccessFlags::Write))
 		{
 			std::ignore = to_expected(ar->try_get_bytes(h), std::make_error_condition(std::errc::bad_address))
 			.and_then([&](std::string_view bytes) -> std::expected<std::size_t, std::error_condition>
 			{
-				return fs.write(*res, std::string(bytes));
+				return scope->write(std::string(bytes));
 			})
 			.and_then([&](std::size_t wrote) -> std::expected<std::size_t, std::error_condition>
 			{
@@ -117,12 +117,10 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 				proc.errln("arget: {}.", err.message());
 				return std::unexpected{err};
 			});
-
-			fs.close(*res);
 		}
 		else
 		{
-			proc.errln("arget: {}: {}.", path, res.error().message());
+			proc.errln("arget: {}: {}.", path, scope.error().message());
 		}
 	};
 

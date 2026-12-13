@@ -2,6 +2,7 @@
 
 #include "proc_types.h"
 #include "filesystem_types.h"
+#include "scoped_fd.h"
 #include "filepath.h"
 #include "task.h"
 
@@ -29,8 +30,10 @@ public:
 
 	void copy_descriptors_from(const ProcFsApi& other);
 	void register_descriptors();
+	bool is_valid_descriptor(FileDescriptor fd) const;
 
-	std::expected<FileDescriptor, std::error_condition> open(FilePath path, FileAccessFlags flags = FileAccessFlags::Read);
+	std::expected<FileScope, std::error_condition> open(FilePath path, FileAccessFlags flags = FileAccessFlags::Read);
+	
 	std::error_condition close(FileDescriptor fd);
 	std::expected<size_t, std::error_condition> write(FileDescriptor fd, std::string data) const;
 	std::expected<std::string_view, std::error_condition> read(FileDescriptor fd) const;

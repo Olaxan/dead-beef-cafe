@@ -136,8 +136,7 @@ int main(int argc, char* argv[])
 		{"arget", Programs::CmdArchive},
 		{"lua", Programs::CmdLua},
 		{"netrx", Programs::SrvNetRx},
-		{"nettx", Programs::SrvNetTx},
-		{"netarp", Programs::SrvNetArp}
+		{"nettx", Programs::SrvNetTx}
 	};
 
 	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");

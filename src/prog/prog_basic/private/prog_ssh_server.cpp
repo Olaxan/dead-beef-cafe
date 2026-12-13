@@ -34,11 +34,11 @@ ProcessTask SSHSession(Proc& proc, std::vector<std::string> args)
 		co_return 1;
 	}
 
-	if (auto exp_motd = proc.fs.open("/etc/motd"))
+	if (auto scope = proc.fs.open("/etc/motd", FileAccessFlags::Read))
 	{
-		if (auto exp_motd_read = proc.fs.read(*exp_motd))
+		if (auto motd = scope->read())
 		{
-			proc.putln("\n{}", *exp_motd_read);
+			proc.putln("\n{}", *motd);
 		}
 	}
 

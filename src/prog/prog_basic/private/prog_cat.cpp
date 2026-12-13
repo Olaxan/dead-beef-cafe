@@ -39,9 +39,11 @@ ProcessTask Programs::CmdCat(Proc& proc, std::vector<std::string> args)
 		if (path.is_relative())
 			path.prepend(proc.get_var("PWD"));
 
-		if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Read))
+		if (auto scope = proc.fs.open(path, FileAccessFlags::Read))
 		{
-			if (auto exp_read = proc.fs.read(*exp_fd))
+			FileDescriptor fd = scope->fd();
+
+			if (auto exp_read = proc.fs.read(fd))
 			{
 				success_count++;
 				proc.put("{}", *exp_read);
@@ -53,7 +55,7 @@ ProcessTask Programs::CmdCat(Proc& proc, std::vector<std::string> args)
 		}
 		else
 		{
-			proc.warnln("cat: '{}': {}.", path, exp_fd.error().message());
+			proc.warnln("cat: '{}': {}.", path, scope.error().message());
 		}
 	}
 

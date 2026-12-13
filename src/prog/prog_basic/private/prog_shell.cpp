@@ -221,7 +221,15 @@ Task<int32_t> ProcessSubCmdPipeline(Proc& proc, SubCmdRange& cmds, bool backgrou
 		we should write to the specified file. */
 		if (redirect_to)
 		{
-			file.emplace(proc, redirect_to->to, redirect_to->flags);
+			if (auto scope = proc.fs.open(redirect_to->to, redirect_to->flags))
+			{
+				file.emplace(std::move(*scope));
+			}
+			else
+			{
+				proc.errln("'{}': {}.", name, redirect_to->to, scope.error().message());
+				co_return 1;
+			}
 		}
 
 		/* Unless this is the last program in the pipeline,
