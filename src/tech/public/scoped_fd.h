@@ -12,8 +12,10 @@ class FileScope
 public:
 
 	FileScope(Proc& proc, FileDescriptor fd);
-	FileScope(FileScope&) = delete;
-	FileScope(FileScope&& other);
+	FileScope(const FileScope&) = delete;
+	FileScope& operator=(const FileScope&) = delete;
+	FileScope(FileScope&& other) noexcept;
+	FileScope& operator=(FileScope&& other) noexcept;
 	~FileScope();
 
 	std::expected<size_t, std::error_condition> write(std::string data) const;
@@ -25,6 +27,6 @@ public:
 
 protected:
 
-	Proc& proc_;
+	Proc* proc_{nullptr};
 	FileDescriptor fd_{-1};
 };
