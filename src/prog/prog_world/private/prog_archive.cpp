@@ -11,7 +11,6 @@
 
 #include <optional>
 #include <expected>
-#include <charconv>
 
 #include <iso646.h>
 
@@ -22,31 +21,6 @@ std::expected<T, E> to_expected(std::optional<T> opt, E error)
         return std::move(*opt);
 
     return std::unexpected{std::move(error)};
-}
-
-bool lexical_cast(const std::string& input, ArHandle& handle)
-{
-	std::string_view view{input};
-
-	auto plus = view.find('+');
-	if (plus == std::string_view::npos || view.find('+', plus + 1) != std::string_view::npos)
-		return false;
-
-	auto uid = Uid64::try_parse(view.substr(0, plus));
-	if (not uid)
-	{
-		std::println("ERROR: {}", uid.error().what());
-		return false;
-	}
-
-	std::string_view index_text = view.substr(plus + 1);
-	SourceIdx index;
-	auto [end, error] = std::from_chars(index_text.data(), index_text.data() + index_text.size(), index);
-	if (error != std::errc{} || end != index_text.data() + index_text.size())
-		return false;
-
-	handle = ArHandle{*uid, index};
-	return true;
 }
 
 ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
@@ -76,13 +50,13 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 	
 	struct FetchParams
 	{
-		ArHandle handle;
-		FilePath out_path;
+		std::vector<std::string> filenames;
+		FilePath out_path{};
 	} fetch_params;
 	
 	CLI::App* fetch = app.add_subcommand("fetch", "Fetch a specific file from the archive.");
-	fetch->add_option("HANDLE", fetch_params.handle, "An asset handle pointing to the requested resource.")->mandatory();
-	fetch->add_option("-o,--output-file", fetch_params.out_path, "Where to download the queried file.")->mandatory();
+	fetch->add_option("FILENAMES", fetch_params.filenames, "Names of assets to download.")->required();
+	fetch->add_option("-o,--output-file", fetch_params.out_path, "Where to download a single queried file.");
 
 	try
 	{
@@ -129,10 +103,13 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 		proc.putln("Querying archive for: {}.", list_params.tags);
 
 		std::size_t c = 0;
-		for (auto h : ar->get_by_tags(list_params.tags))
+		for (auto h : ar->get_by_tags(list_params.tags, list_params.tag_mode))
 		{
-			proc.putln("{}: '{}' => {}+{}", c, ar->try_get_name(h).value_or("-"), h.archive_id, h.index);
-			++c;
+			if (auto name = ar->try_get_name(h))
+			{
+				proc.putln("{}: {}", c, *name);
+				++c;
+			}
 		}
 
 		if (c == 0)
@@ -143,7 +120,30 @@ ProcessTask Programs::CmdArchive(Proc& proc, std::vector<std::string> args)
 
 	if (app.got_subcommand(fetch))
 	{
-		fetch_file(fetch_params.handle, fetch_params.out_path);
+		if (fetch_params.filenames.size() > 1 && fetch_params.out_path.is_valid_path())
+		{
+			proc.errln("The -o/--output-file option cannot be used when fetching multiple files.");
+			co_return 1;
+		}
+
+		bool failed = false;
+		for (const std::string& filename : fetch_params.filenames)
+		{
+			auto handle = ar->get_by_name(filename);
+			if (not handle)
+			{
+				proc.errln("No archive asset named '{}'.", filename);
+				failed = true;
+				continue;
+			}
+
+			FilePath out_path{filename};
+
+			fetch_file(*handle, out_path);
+		}
+
+		if (failed)
+			co_return 1;
 	}
 
 	co_return 0;

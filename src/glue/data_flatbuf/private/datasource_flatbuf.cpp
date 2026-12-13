@@ -115,7 +115,9 @@ void DatasourceFlatbuf::generate_metadata()
 	/* Generate digests and names */
 	for (std::size_t i = 0; i < data_->parts()->size(); ++i)
 	{
-		if (std::string_view name = data_->name()->string_view(); not name.empty())
+		auto&& part = data_->parts()->Get(i);
+
+		if (std::string_view name = part->name()->string_view(); not name.empty())
 		{
 			names_[name] = i;
 		}
