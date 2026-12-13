@@ -2,6 +2,7 @@
 
 #include "os.h"
 #include "net_mgr.h"
+#include "race_awaiter.h"
 
 #include <iso646.h>
 
@@ -112,17 +113,22 @@ Task<DescriptorResult> ProcNetApi::async_accept_socket(FileDescriptor sock)
 	{
 		const OpenSocketPair& pair = it->second;
 		OpenSocketHandle h = pair.first;
-		if (auto exp_sock = co_await net_->async_accept_socket(h))
+		auto res = co_await when_any(net_->async_accept_socket(h), ProcSignalAwaiter{owner_});
+		if (res.index == 0)
 		{
-			FileDescriptor fd = proc.get_descriptor();
-			OpenSocketEntry* entry = exp_sock->second;
-			fd_table_[fd] = *exp_sock;
-			++entry->instances;
-			co_return fd;
+			if (auto exp_sock = std::get<1>(res.value))
+			{
+				FileDescriptor fd = proc.get_descriptor();
+				OpenSocketEntry* entry = exp_sock->second;
+				fd_table_[fd] = *exp_sock;
+				++entry->instances;
+				co_return fd;
+			}
+			else co_return std::unexpected{exp_sock.error()};
 		}
-		else co_return std::unexpected{exp_sock.error()};
+		else co_return std::unexpected{std::make_error_condition(std::errc::interrupted)};
 	}
-	else co_return std::unexpected{std::error_condition{EBADF, std::generic_category()}};
+	else co_return std::unexpected{std::make_error_condition(std::errc::bad_file_descriptor)};
 }
 
 Task<NetReadResult> ProcNetApi::async_read_socket(FileDescriptor sock) const
@@ -156,6 +162,26 @@ Task<NetReadResultIp> ProcNetApi::async_read_socket_raw(FileDescriptor sock) con
 		co_return (co_await net_->async_read_socket_raw(h));
 	}
 	else co_return std::unexpected{std::error_condition{EBADF, std::generic_category()}};
+}
+
+Task<NetReadResultFrame> ProcNetApi::async_read_rx() const
+{
+	auto res = co_await when_any(net_->async_read_rx(), ProcSignalAwaiter{owner_});
+	if (res.index == 0)
+	{
+		co_return std::get<1>(res.value);
+	}
+	else co_return std::unexpected{std::error_condition{EINTR, std::generic_category()}};
+}
+
+Task<NetReadResultIp> ProcNetApi::async_read_tx() const
+{
+	auto res = co_await when_any(net_->async_read_tx(), ProcSignalAwaiter{owner_});
+	if (res.index == 0)
+	{
+		co_return std::get<1>(res.value);
+	}
+	else co_return std::unexpected{std::error_condition{EINTR, std::generic_category()}};
 }
 
 Task<size_t> ProcNetApi::async_write_socket(FileDescriptor sock, std::string bytes) const

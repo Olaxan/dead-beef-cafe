@@ -40,7 +40,7 @@ OS& Host::get_os()
 
 bool Host::start_host()
 {
-    if (state_ != DeviceState::PoweredOff)
+    if (state_ == DeviceState::PoweredOff || state_ == DeviceState::Starting)
         return false;
 
     state_ = DeviceState::Starting;
@@ -48,10 +48,6 @@ bool Host::start_host()
     if (os_)
     {
         os_->start_os();
-    }
-    else
-    {
-        std::println("Warning: Host {} has no OS.", context_.uid);
     }
 
     state_ = DeviceState::PoweredOn;

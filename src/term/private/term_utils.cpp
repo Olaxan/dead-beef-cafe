@@ -134,22 +134,32 @@ TermUtils::Effect TermUtils::color(TermColor fg, TermColor bg)
 
 TermUtils::Effect TermUtils::bold()
 {
-	return make_effect(CSI "1m", CSI "22m");
+	return make_effect(CSI_CODE(1), CSI_CODE(22));
 }
 
 TermUtils::Effect TermUtils::underline()
 {
-	return make_effect(CSI "4m", CSI "24m");
+	return make_effect(CSI_CODE(4), CSI_CODE(24));
 }
 
 TermUtils::Effect TermUtils::reverse_video()
 {
-	return make_effect(CSI "7m", CSI "27m");
+	return make_effect(CSI_CODE(7), CSI_CODE(27));
 }
 
 TermUtils::Effect TermUtils::line_graphics()
 {
 	return make_effect(LINE_BEGIN, LINE_END);
+}
+
+TermUtils::Effect TermUtils::blink_fast()
+{
+	return make_effect(CSI_CODE(6), CSI_CODE(25));
+}
+
+TermUtils::Effect TermUtils::blink_slow()
+{
+	return make_effect(CSI_CODE(5), CSI_CODE(25));
 }
 
 std::string TermUtils::strip_ansi(const std::string& in)

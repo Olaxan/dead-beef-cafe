@@ -220,7 +220,17 @@ int main(int argc, char* argv[])
 
 	}
 
-	// :) :) :)
+	std::println("\n{}", (
+		TermUtils::text("Lost connection to gateway.") 
+		| TermUtils::foreground(TermColor::BrightRed)
+		| TermUtils::blink_fast()
+		).str()
+	);
+
+	our_world.stop();
+
+	std::println("Press any key to exit...");
+	DbcWin::read_console_input_w();
 
 	return 0;
 }

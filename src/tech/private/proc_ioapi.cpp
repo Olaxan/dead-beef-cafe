@@ -10,6 +10,7 @@
 #include <print>
 #include <optional>
 
+#include <signal.h>
 #include <iso646.h>
 
 ProcIoApi::ProcIoApi(Proc* owner)
@@ -19,7 +20,7 @@ ProcIoApi::~ProcIoApi() = default;
 
 EagerTask<ReadResultQuery> ProcIoApi::read_query()
 {
-	while (true)
+	while (not proc.has_signal(SIGTERM))
 	{
 		ReadResult str = co_await proc.read();
 		if (not str)
@@ -35,7 +36,7 @@ EagerTask<ReadResultQuery> ProcIoApi::read_query()
 
 EagerTask<ReadResultReply> ProcIoApi::read_reply()
 {
-	while (true)
+	while (not proc.has_signal(SIGTERM))
 	{
 		ReadResult str = co_await proc.read();
 		if (not str)
@@ -75,7 +76,7 @@ EagerTask<ReadResult> ProcIoApi::read_cmd_utf8(CmdReaderParams params)
 
 	proc.write(SAVE_CURSOR);
 
-	while (run)
+	while (run && not proc.has_signal(SIGTERM))
 	{
 		auto exp_query = co_await read_query();
 

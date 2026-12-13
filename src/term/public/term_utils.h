@@ -47,6 +47,8 @@
 #define RESTORE_CURSOR ESC "8"
 #define ERASE_FROM CSI "0K"
 #define ERASE_UNTIL CSI "1K"
+#define BLINK_FAST CSI 5
+#define BLINK_SLOW CSI 6 
 
 
 
@@ -118,6 +120,8 @@ namespace TermUtils
 	Effect underline();
 	Effect reverse_video();
 	Effect line_graphics();
+	Effect blink_slow();
+	Effect blink_fast();
 
 	std::string strip_ansi(const std::string& in);
 

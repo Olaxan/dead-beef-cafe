@@ -26,7 +26,11 @@ void Proc::set_leader(Proc* leader)
 {
 	host = leader;
 	
-	if (leader) sid = leader->get_sid();
+	if (leader)
+	{
+		leader_pid_ = leader->get_pid();
+		sid = leader->get_sid();
+	} 	
 }
 
 std::string_view Proc::get_var(std::string key, EnvVarAccessMode mode) const
