@@ -69,13 +69,18 @@ std::vector<FilePath> ProcSysApi::scan_in_path(std::string_view search) const
 std::expected<FilePath, std::error_condition> ProcSysApi::find_in_path(std::string_view name) const
 {
 	FileSystem& fs = *proc.owning_os->get_filesystem();
-
+	
 	std::vector<std::string> candidates = proc.get_var("PATH")
 	| std::views::split(';')
 	| std::views::transform([&name](auto&& path) { return std::format("{}/{}", std::string_view(path), name); })
 	| std::ranges::to<std::vector>();
-
+	
 	candidates.emplace_back(name);
+
+	if (std::string_view pwd = proc.get_var("PWD"); not pwd.empty())
+	{
+		candidates.emplace_back(std::format("{}/{}", pwd, name));
+	}
 
 	for (auto&& path : candidates)
 	{
