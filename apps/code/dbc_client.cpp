@@ -202,6 +202,12 @@ int main(int argc, char* argv[])
 
 	while (client_os.process_is_running(shell_pid))
 	{
+		if (DbcWin::consume_ctrl_c())
+		{
+			queue_ptr->push("\x03");
+			continue;
+		}
+
 		if (DbcWin::wait_skip())
 			continue;
 

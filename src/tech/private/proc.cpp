@@ -65,7 +65,7 @@ Task<ReadResult> Proc::read(EnvVarAccessMode mode)
 		if (input.empty())
 			return false;
 
-		return (input.at(0) == CTRL_KEY('c'));
+		return (input == EOT);
 	};
 
 	if (reader_)

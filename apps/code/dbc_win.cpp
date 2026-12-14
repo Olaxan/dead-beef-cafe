@@ -4,6 +4,23 @@
 #include <vector>
 #include <sstream>
 #include <windows.h>
+#include <atomic>
+
+namespace
+{
+	std::atomic_bool ctrl_c_pending{false};
+
+	BOOL WINAPI console_ctrl_handler(DWORD control_type)
+	{
+		if (control_type == CTRL_C_EVENT)
+		{
+			ctrl_c_pending.store(true, std::memory_order_release);
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+}
 
 void DbcWin::set_flags(DWORD& flags, DWORD flag)
 {
@@ -94,7 +111,12 @@ bool DbcWin::enable_utf8_mode()
 
 bool DbcWin::disable_sigterm()
 {
-	return SetConsoleCtrlHandler(NULL, TRUE);
+	return SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
+}
+
+bool DbcWin::consume_ctrl_c()
+{
+	return ctrl_c_pending.exchange(false, std::memory_order_acq_rel);
 }
 
 DbcWin::TermInfo DbcWin::get_term_info()

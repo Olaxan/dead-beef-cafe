@@ -24,6 +24,7 @@ namespace DbcWin
 	bool disable_raw_mode();
 	bool enable_utf8_mode();
 	bool disable_sigterm();
+	bool consume_ctrl_c();
 
 	TermInfo get_term_info();
 
