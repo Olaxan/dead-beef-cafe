@@ -45,12 +45,14 @@ class ShellInputBroker
 
 public:
 
-	explicit ShellInputBroker(Proc& proc)
-		: proc_(proc)
+	explicit ShellInputBroker(Proc& proc) : proc_(proc)
 	{
 		ReaderFn upstream_reader = proc_.exchange_reader(ReaderFn{});
+
 		if (upstream_reader)
+		{
 			upstream_reader_ = std::make_shared<ReaderFn>(std::move(upstream_reader));
+		}
 
 		if (upstream_reader_ || proc_.host)
 		{
@@ -65,6 +67,7 @@ public:
 	~ShellInputBroker()
 	{
 		stopping_.store(true);
+
 		if (pump_)
 		{
 			events_.push(PumpEvent::Stop);
@@ -79,6 +82,7 @@ public:
 				return invoke_reader(reader, rproc);
 			};
 		}
+
 		proc_.exchange_reader(std::move(restored_reader));
 
 		if (pump_ && pump_->handle && pump_->is_done())
@@ -101,6 +105,7 @@ public:
 		}
 
 		pipeline_active_.store(active);
+
 		if (active && pump_)
 		{
 			events_.push(PumpEvent::PipelineStarted);
@@ -141,13 +146,13 @@ private:
 
 	static Task<ReadResult> invoke_reader(std::shared_ptr<ReaderFn> reader, Proc& reader_proc)
 	{
-		co_return co_await (*reader)(reader_proc);
+		co_return (co_await (*reader)(reader_proc));
 	}
 
 	static Task<ReadResult> read_upstream(std::shared_ptr<ReaderFn> reader, Proc* reader_proc, Proc* host)
 	{
 		if (reader)
-			co_return co_await invoke_reader(std::move(reader), *reader_proc);
+			co_return (co_await invoke_reader(std::move(reader), *reader_proc));
 
 		if (host)
 			co_return (co_await host->read());
@@ -157,26 +162,27 @@ private:
 
 	Task<int32_t> pump_input()
 	{
-		while (not stopping_.load() && not proc_.has_signal(SIGTERM))
+		while (not stopping_.load())
 		{
 			if (not pipeline_active_.load())
 			{
 				PumpEvent event = co_await events_.async_pop();
 				if (event == PumpEvent::Stop || stopping_.load())
+				{
 					co_return 0;
+				}
 
 				if (event == PumpEvent::PipelineStarted && not pipeline_active_.load())
+				{
 					continue;
+				}
 			}
 
 			if (stopping_.load())
 				co_return 0;
 
 			source_read_pending_.store(true);
-			auto input = co_await when_any(
-				read_upstream(upstream_reader_, &proc_, proc_.host),
-				stop_.async_pop(),
-				proc_.await_signal());
+			auto input = co_await when_any(read_upstream(upstream_reader_, &proc_, proc_.host), stop_.async_pop());
 			if (input.index != 0)
 			{
 				source_read_pending_.store(false);
@@ -186,9 +192,10 @@ private:
 			ReadResult result = std::get<1>(input.value);
 			if (result && pipeline_active_.load() && result->find(EOT) != std::string::npos)
 			{
-				proc_.signal_children(SIGTERM);
+				// Child signal callbacks may resume the shell before signal_children returns.
 				source_read_pending_.store(false);
 				set_pipeline_active(false);
+				proc_.signal_children(SIGTERM);
 				continue;
 			}
 
