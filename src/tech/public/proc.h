@@ -117,6 +117,8 @@ public:
 
 	/* Add a reader of a certain type, which can be used in read function calls. */
     void set_reader(ReaderFn&& reader);
+	/* Replace the current reader and return the previous one. */
+	ReaderFn exchange_reader(ReaderFn&& reader);
 
 	/* Try to read something from a reader function, if it has been provided. 
 	The data type must be specified and match, or an exception will be raised. */
@@ -218,6 +220,9 @@ public:
 	void add_signal_callback(SignalCallbackFn&& fn) const;
 
 	void signal(SignalType sig);
+	void signal_children(SignalType sig);
+	void signal_mask(SignalType sig);
+	void signal_unmask(SignalType sig);
 	bool has_signal(SignalType sig, EnvVarAccessMode mode = EnvVarAccessMode::Inherit);
 
 	bool is_tty() const;
@@ -288,6 +293,7 @@ protected:
 	ReaderFn reader_{nullptr};
 
 	std::set<SignalType> signals_;
+	std::set<SignalType> signal_mask_;
 	mutable std::vector<SignalCallbackFn> signal_callbacks_;
 	
 	std::set<FileDescriptor> returned_descriptors_{};

@@ -11,6 +11,7 @@
 #include <string>
 
 #include <signal.h>
+#include <iso646.h>
 
 
 Proc::Proc(int32_t pid, OS* owner)
@@ -53,6 +54,12 @@ std::string_view Proc::get_var_or(std::string key, std::string_view or_value, En
 void Proc::set_reader(ReaderFn&& reader)
 {
 	reader_ = std::move(reader);
+}
+
+ReaderFn Proc::exchange_reader(ReaderFn&& reader)
+{
+	std::swap(reader_, reader);
+	return reader;
 }
 
 Task<ReadResult> Proc::read(EnvVarAccessMode mode)
@@ -196,9 +203,31 @@ void Proc::signal(SignalType sig)
 	owning_os->dispatch_signal(*this, sig);
 }
 
+void Proc::signal_children(SignalType sig)
+{
+	std::vector<Proc*> child_snapshot(children.begin(), children.end());
+	for (Proc* c : child_snapshot)
+	{
+		c->signal(sig);
+	}
+}
+
+void Proc::signal_mask(SignalType sig)
+{
+	signal_mask_.insert(sig);
+}
+
+void Proc::signal_unmask(SignalType sig)
+{
+	signal_mask_.erase(sig);
+}
+
 void Proc::signal_impl(SignalType sig)
 {
-	signals_.insert(sig);
+	if (not signal_mask_.contains(sig))
+	{
+		signals_.insert(sig);
+	}
 
 	std::vector<SignalCallbackFn> empty_{};
 	std::swap(signal_callbacks_, empty_);
@@ -208,11 +237,7 @@ void Proc::signal_impl(SignalType sig)
 		fn(sig);
 	}
 
-	std::vector<Proc*> child_snapshot(children.begin(), children.end());
-	for (Proc* c : child_snapshot)
-	{
-		c->signal(sig);
-	}
+	signal_children(sig);
 }
 
 bool Proc::has_signal(SignalType sig, EnvVarAccessMode mode)
