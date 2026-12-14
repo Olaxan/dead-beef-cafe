@@ -47,6 +47,11 @@ std::expected<std::string_view, std::error_condition> FileScope::read() const
 	return proc_->fs.read(fd_);
 }
 
+void FileScope::migrate(Proc* owner)
+{
+	proc_ = owner;
+}
+
 void FileScope::reset()
 {
 	if (proc_ && fd_ != -1)

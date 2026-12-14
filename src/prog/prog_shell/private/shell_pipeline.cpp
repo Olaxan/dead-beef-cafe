@@ -40,7 +40,7 @@ Task<int32_t> SubCmd::ProcessPipeline(Proc& proc, SubCmdRange& cmds, ShellInputB
 	std::size_t idx = 0;
 	for (auto&& subcmd : cmds)
 	{
-		std::string_view cmd_sv{subcmd};
+		std::string_view cmd_sv{ subcmd };
 		Utils::trim(cmd_sv);
 
 		ArgList args = proc.sys.make_args(cmd_sv);
@@ -51,34 +51,34 @@ Task<int32_t> SubCmd::ProcessPipeline(Proc& proc, SubCmdRange& cmds, ShellInputB
 		std::string_view name = *args.begin();
 
 		auto redirect_to = std::invoke([&]() -> std::optional<Redirection>
-		{
-			auto begin_find = std::ranges::find_if(args, [](auto&& arg){ return std::string_view(arg).starts_with(">"sv); });
-
-			if (begin_find == args.end())
-				return std::nullopt;
-
-			auto end_find = std::ranges::next(begin_find);
-
-			if (end_find == args.end())
-				return std::nullopt;
-
-			FilePath where{*end_find};
-			FileAccessFlags flags = FileAccessFlags::Create | FileAccessFlags::Write;
-
-			if (where.is_relative())
-				where.make_absolute(proc.get_var("PWD"));
-
-			if (*begin_find == ">>"sv)
-				flags |= FileAccessFlags::Append;
-
-			args.erase(begin_find, std::ranges::next(end_find));
-
-			return Redirection
 			{
-				.to = std::move(where),
-				.flags = flags
-			};
-		});
+				auto begin_find = std::ranges::find_if(args, [](auto&& arg) { return std::string_view(arg).starts_with(">"sv); });
+
+				if (begin_find == args.end())
+					return std::nullopt;
+
+				auto end_find = std::ranges::next(begin_find);
+
+				if (end_find == args.end())
+					return std::nullopt;
+
+				FilePath where{ *end_find };
+				FileAccessFlags flags = FileAccessFlags::Create | FileAccessFlags::Write;
+
+				if (where.is_relative())
+					where.make_absolute(proc.get_var("PWD"));
+
+				if (*begin_find == ">>"sv)
+					flags |= FileAccessFlags::Append;
+
+				args.erase(begin_find, std::ranges::next(end_find));
+
+				return Redirection
+				{
+					.to = std::move(where),
+					.flags = flags
+				};
+			});
 
 		if (name.compare("cd"sv) == 0)
 		{
@@ -100,34 +100,34 @@ Task<int32_t> SubCmd::ProcessPipeline(Proc& proc, SubCmdRange& cmds, ShellInputB
 		if (idx == 0 && input_broker && input_broker->available())
 		{
 			params.reader = [input_broker](Proc& rproc) -> Task<ReadResult>
-			{
-				return input_broker->read_pipeline(rproc);
-			};
+				{
+					return input_broker->read_pipeline(rproc);
+				};
 		}
 
 		/* Unless this is the first program in the pipeline, read from the pipe. */
 		if (idx > 0)
 		{
 			params.reader = [pipe = &pipes[idx - 1]](Proc& rproc) -> Task<ReadResult>
-			{
-				auto res = co_await when_any(pipe->async_pop(), rproc.await_signal());
-				if (res.index == 0)
 				{
-					if (auto msg = std::get<1>(res.value); msg.has_value())
+					auto res = co_await when_any(pipe->async_pop(), rproc.await_signal());
+					if (res.index == 0)
 					{
-						co_return msg.value();
+						if (auto msg = std::get<1>(res.value); msg.has_value())
+						{
+							co_return msg.value();
+						}
+						else
+						{
+							rproc.signal(SIGTERM);
+							co_return std::unexpected{ msg.error() };
+						}
 					}
 					else
 					{
-						rproc.signal(SIGTERM);
-						co_return std::unexpected{msg.error()};
+						co_return std::unexpected{ std::error_condition{ EPIPE, std::generic_category() } };
 					}
-				}
-				else
-				{
-					co_return std::unexpected{std::error_condition{EPIPE, std::generic_category()}};
-				}
-			};
+				};
 		}
 
 		std::optional<FileScope> file; 	// Output write file
@@ -143,7 +143,7 @@ Task<int32_t> SubCmd::ProcessPipeline(Proc& proc, SubCmdRange& cmds, ShellInputB
 			}
 			else
 			{
-				proc.errln("'{}': {}.", name, redirect_to->to, scope.error().message());
+				proc.errln("{}: '{}': {}.", name, redirect_to->to, scope.error().message());
 				co_return 1;
 			}
 		}
@@ -157,8 +157,16 @@ Task<int32_t> SubCmd::ProcessPipeline(Proc& proc, SubCmdRange& cmds, ShellInputB
 
 		if (file || pipe)
 		{
-			params.writer =
-				[pipe, file = std::move(file)](Proc&, WriteInput str) mutable
+			params.invoke = [pipe, file = std::move(file)](Proc* child) mutable
+			{
+				assert(child);
+
+				if (file) 
+				{
+					file->migrate(child);
+				}
+
+				child->set_writer([pipe, file = std::move(file)](Proc&, WriteInput str) mutable
 				{
 					if (file && str)
 					{
@@ -169,12 +177,13 @@ Task<int32_t> SubCmd::ProcessPipeline(Proc& proc, SubCmdRange& cmds, ShellInputB
 					{
 						pipe->push(std::move(str));
 					}
-				};
+				});
+			};
 		}
 
 		Task<int32_t> job = proc.sys.exec(*exp_path, std::move(args), std::move(params));
 		jobs.push_back(std::move(job));
-		
+
 		++idx;
 	}
 

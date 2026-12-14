@@ -71,6 +71,19 @@ Proc* OS::create_process(CreateProcessParams&& params)
     proc->set_gid(params.gid);
     proc->set_tty(params.tty);
 
+    /* Setup leader, if specified. */
+    if (auto ihost = processes_.find(params.leader_id); ihost != processes_.end())
+    {
+        Proc* leader = ihost->second.get();
+        proc->set_leader(leader);
+    }
+
+    /* Fork fd:s, if fork is specified. */
+    if (auto ifork = processes_.find(params.fork_pid); ifork != processes_.end())
+    {
+        proc->copy_descriptors_from(*ifork->second.get());
+    }
+
     /* Run invoker, if set. */
     if (params.invoke)
     {
@@ -87,19 +100,6 @@ Proc* OS::create_process(CreateProcessParams&& params)
     if (proc->reader_ == nullptr && params.reader)
     {
         proc->set_reader(std::move(params.reader));
-    }
-
-    /* Setup leader, if specified. */
-    if (auto ihost = processes_.find(params.leader_id); ihost != processes_.end())
-    {
-        Proc* leader = ihost->second.get();
-        proc->set_leader(leader);
-    }
-
-    /* Fork fd:s, if fork is specified. */
-    if (auto ifork = processes_.find(params.fork_pid); ifork != processes_.end())
-    {
-        proc->copy_descriptors_from(*ifork->second.get());
     }
 
     return proc;

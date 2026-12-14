@@ -18,7 +18,7 @@ using SignalCallbackId = std::uint64_t;
 
 using WriterFn = std::move_only_function<void(Proc&, WriteInput)>;
 using ReaderFn = std::move_only_function<Task<ReadResult>(Proc&)>;
-using InvokeFn = std::function<void(Proc*)>;
+using InvokeFn = std::move_only_function<void(Proc*)>;
 
 template <class... Ts> struct WriterOverload : Ts... { using Ts::operator()...; };
 template <class... Ts> WriterOverload(Ts...) -> WriterOverload<Ts...>;

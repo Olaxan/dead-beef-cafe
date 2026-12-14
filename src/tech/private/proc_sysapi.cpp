@@ -165,6 +165,7 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 			.invoke = std::move(params.invoke),
 			.writer = std::move(params.writer),
 			.reader = std::move(params.reader),
+			.fork_pid = proc.get_pid(),
 			.leader_id = proc.get_pid(),
 			.uid = exec_uid,
 			.gid = exec_gid,

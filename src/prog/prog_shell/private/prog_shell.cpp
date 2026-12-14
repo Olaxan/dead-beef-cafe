@@ -180,6 +180,7 @@ ProcessTask Programs::Shell::CmdShell(Proc& proc, std::vector<std::string> args)
 				
 			if (not exp_out_cmd)
 			{
+				proc.putln("shell: {}", exp_out_cmd.error().message());
 				break;
 			}
 

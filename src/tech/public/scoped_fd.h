@@ -21,6 +21,8 @@ public:
 	std::expected<size_t, std::error_condition> write(std::string data) const;
 	std::expected<std::string_view, std::error_condition> read() const;
 
+	void migrate(Proc* owner);
+
 	FileDescriptor fd() const { return fd_; }
 
 	void reset();
