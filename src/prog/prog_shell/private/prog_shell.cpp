@@ -177,10 +177,9 @@ ProcessTask Programs::Shell::CmdShell(Proc& proc, std::vector<std::string> args)
 			proc.put("{}:{}$ ", usr_str, path_str);
 
 			auto exp_out_cmd = co_await proc.io.read_cmd_utf8(read_params);
-	
+				
 			if (not exp_out_cmd)
 			{
-				proc.putln("Read failure.");
 				break;
 			}
 
