@@ -35,20 +35,13 @@
 
 #include <asio.hpp>
 
-#include <windows.h>
-
 
 com::ScreenData* get_screen_data()
 {
-	HANDLE h_out = GetStdHandle(STD_OUTPUT_HANDLE);
-	CONSOLE_SCREEN_BUFFER_INFO screen_info;
-	GetConsoleScreenBufferInfo(h_out, &screen_info);
-	COORD screen_size;
-	screen_size.X = screen_info.srWindow.Right - screen_info.srWindow.Left + 1;
-	screen_size.Y = screen_info.srWindow.Bottom - screen_info.srWindow.Top + 1;
+	DbcWin::TermInfo info = DbcWin::get_term_info();
 	com::ScreenData* screen = new com::ScreenData();
-	screen->set_size_x(screen_size.X);
-	screen->set_size_y(screen_size.Y);
+	screen->set_size_x(info.width);
+	screen->set_size_y(info.height);
 
 	return screen;
 }
@@ -67,9 +60,14 @@ int main(int argc, char* argv[])
 		std::println("Warning: Failed to configure virtual terminal mode. The app might not work as intended.");
 	}
 	
-	if (SetConsoleOutputCP(CP_UTF8) == false)
+	if (DbcWin::enable_utf8_mode() == false)
 	{
 		std::println("Warning: Failed to configure utf-8 terminal mode. The app might not work as intended.");
+	}
+
+	if (DbcWin::disable_sigterm() == false)
+	{
+		std::println("Warning: Failed to disable Control handlers. The app might not work as intended.");
 	}
 
 	auto audio = std::make_unique<SoloudAudio>();

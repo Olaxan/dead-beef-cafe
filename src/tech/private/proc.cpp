@@ -60,12 +60,26 @@ Task<ReadResult> Proc::read(EnvVarAccessMode mode)
 	if (has_signal(SIGTERM))
 		co_return std::unexpected{std::error_condition{EPIPE, std::generic_category()}};
 
+	auto find_escape = [](std::string_view input) -> bool
+	{
+		if (input.empty())
+			return false;
+
+		return (input.at(0) == CTRL_KEY('c'));
+	};
+
 	if (reader_)
 	{
 		auto res = co_await when_any(reader_(*this), ProcSignalAwaiter{this});
 		if (res.index == 0)
 		{
-			co_return std::get<1>(res.value);
+			auto&& exp_read = std::get<1>(res.value);
+			if (exp_read.has_value() && find_escape(*exp_read))
+			{
+				signal(SIGTERM);
+				co_return std::unexpected{std::make_error_condition(std::errc::interrupted)};
+			}
+			co_return exp_read;
 		}
 		else co_return std::unexpected{std::error_condition{EINTR, std::generic_category()}};
 	}

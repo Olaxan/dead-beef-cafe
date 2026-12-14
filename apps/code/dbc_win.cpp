@@ -87,6 +87,27 @@ bool DbcWin::disable_raw_mode()
 	return try_set_flags(STD_INPUT_HANDLE, ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
 }
 
+bool DbcWin::enable_utf8_mode()
+{
+	return SetConsoleOutputCP(CP_UTF8);
+}
+
+bool DbcWin::disable_sigterm()
+{
+	return SetConsoleCtrlHandler(NULL, TRUE);
+}
+
+DbcWin::TermInfo DbcWin::get_term_info()
+{
+	HANDLE h_out = GetStdHandle(STD_OUTPUT_HANDLE);
+	CONSOLE_SCREEN_BUFFER_INFO screen_info;
+	GetConsoleScreenBufferInfo(h_out, &screen_info);
+	COORD screen_size;
+	screen_size.X = screen_info.srWindow.Right - screen_info.srWindow.Left + 1;
+	screen_size.Y = screen_info.srWindow.Bottom - screen_info.srWindow.Top + 1;
+	return DbcWin::TermInfo{ screen_size.X, screen_size.Y };
+}
+
 std::string DbcWin::getch()
 {
 	HANDLE h = GetStdHandle(STD_INPUT_HANDLE);

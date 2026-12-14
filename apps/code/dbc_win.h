@@ -6,6 +6,13 @@
 
 namespace DbcWin
 {
+
+	struct TermInfo
+	{
+		short width{0};
+		short height{0};
+	};
+
 	void set_flags(DBC_DWORD& flags, DBC_DWORD flag);
 	void unset_flags(DBC_DWORD& flags, DBC_DWORD flag);
 	bool try_set_flags(DBC_DWORD handle, DBC_DWORD flags);
@@ -15,6 +22,10 @@ namespace DbcWin
 	bool disable_vtt_mode();
 	bool enable_raw_mode();
 	bool disable_raw_mode();
+	bool enable_utf8_mode();
+	bool disable_sigterm();
+
+	TermInfo get_term_info();
 
 	std::string getch();
 
