@@ -9,6 +9,7 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <algorithm>
 
 #include <signal.h>
 #include <iso646.h>
@@ -193,9 +194,19 @@ ProcSignalAwaiter Proc::await_signal() const
 	return ProcSignalAwaiter{this};
 }
 
-void Proc::add_signal_callback(SignalCallbackFn&& fn) const
+SignalCallbackId Proc::add_signal_callback(SignalCallbackFn&& fn) const
 {
-	signal_callbacks_.push_back(std::move(fn));
+	const SignalCallbackId id = next_signal_callback_id_++;
+	signal_callbacks_.emplace_back(id, std::move(fn));
+	return id;
+}
+
+void Proc::remove_signal_callback(SignalCallbackId id) const
+{
+	std::erase_if(signal_callbacks_, [id](const auto& callback)
+	{
+		return callback.first == id;
+	});
 }
 
 void Proc::signal(SignalType sig)
@@ -229,12 +240,12 @@ void Proc::signal_impl(SignalType sig)
 		signals_.insert(sig);
 	}
 
-	std::vector<SignalCallbackFn> empty_{};
+	std::vector<std::pair<SignalCallbackId, SignalCallbackFn>> empty_{};
 	std::swap(signal_callbacks_, empty_);
 
-	for (auto&& fn : empty_)
+	for (auto&& callback : empty_)
 	{
-		fn(sig);
+		callback.second(sig);
 	}
 
 	signal_children(sig);

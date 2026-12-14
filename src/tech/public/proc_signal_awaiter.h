@@ -4,26 +4,30 @@
 
 #include <coroutine>
 #include <memory>
-#include <cstdint>
 
 class Proc;
 class ProcSignalAwaiter
 {
 public:
 
-	ProcSignalAwaiter(const Proc* proc); 
-
-	//ProcSignalAwaiter(ProcSignalAwaiter&) = delete;
+	explicit ProcSignalAwaiter(const Proc* proc);
+	ProcSignalAwaiter(const ProcSignalAwaiter&) = delete;
+	ProcSignalAwaiter& operator=(const ProcSignalAwaiter&) = delete;
+	ProcSignalAwaiter(ProcSignalAwaiter&& other) noexcept;
+	ProcSignalAwaiter& operator=(ProcSignalAwaiter&&) = delete;
 
 	~ProcSignalAwaiter();
 
 	bool await_ready() const { return false; }
-	void await_suspend(std::coroutine_handle<> h);
-	SignalType await_resume() const { return signal_; }
+	bool await_suspend(std::coroutine_handle<> h);
+	SignalType await_resume() const;
+	void cancel();
 
-protected:
+private:
+	struct State;
+	void cancel_impl(bool resume_continuation);
 
 	const Proc* proc_{nullptr};
-	SignalType signal_{0};
+	std::shared_ptr<State> state_;
 
 };

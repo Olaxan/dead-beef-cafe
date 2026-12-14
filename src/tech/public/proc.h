@@ -27,6 +27,7 @@
 #include <ostream>
 #include <expected>
 #include <system_error>
+#include <utility>
 
 class Proc;
 class OS;
@@ -217,7 +218,8 @@ public:
 
 	[[nodiscard]] ProcSignalAwaiter await_signal() const;
 
-	void add_signal_callback(SignalCallbackFn&& fn) const;
+	SignalCallbackId add_signal_callback(SignalCallbackFn&& fn) const;
+	void remove_signal_callback(SignalCallbackId id) const;
 
 	void signal(SignalType sig);
 	void signal_children(SignalType sig);
@@ -294,7 +296,8 @@ protected:
 
 	std::set<SignalType> signals_;
 	std::set<SignalType> signal_mask_;
-	mutable std::vector<SignalCallbackFn> signal_callbacks_;
+	mutable std::vector<std::pair<SignalCallbackId, SignalCallbackFn>> signal_callbacks_;
+	mutable SignalCallbackId next_signal_callback_id_{1};
 	
 	std::set<FileDescriptor> returned_descriptors_{};
 	FileDescriptor descriptor_counter_{3};
