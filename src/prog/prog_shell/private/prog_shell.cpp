@@ -1,4 +1,6 @@
-#include "prog_basic.h"
+#include "prog_shell.h"
+
+#include "input_broker.h"
 
 #include "os.h"
 #include "net_types.h"
@@ -34,207 +36,6 @@
 using SubCmdRange = std::ranges::split_view<std::string_view, std::ranges::single_view<char>>;
 using ArgList = std::vector<std::string>;
 
-class ShellInputBroker
-{
-	enum class PumpEvent
-	{
-		ReadRequested,
-		PipelineStarted,
-		Stop
-	};
-
-public:
-
-	explicit ShellInputBroker(Proc& proc) : proc_(proc)
-	{
-		ReaderFn upstream_reader = proc_.exchange_reader(ReaderFn{});
-
-		if (upstream_reader)
-		{
-			upstream_reader_ = std::make_shared<ReaderFn>(std::move(upstream_reader));
-		}
-
-		if (upstream_reader_ || proc_.host)
-		{
-			proc_.set_reader([this](Proc& rproc) -> Task<ReadResult>
-			{
-				return read_command_input(rproc);
-			});
-			pump_.emplace(pump_input());
-		}
-	}
-
-	~ShellInputBroker()
-	{
-		stopping_.store(true);
-
-		if (pump_)
-		{
-			events_.push(PumpEvent::Stop);
-			stop_.push(true);
-		}
-
-		ReaderFn restored_reader;
-		if (upstream_reader_)
-		{
-			restored_reader = [reader = upstream_reader_](Proc& rproc) -> Task<ReadResult>
-			{
-				return invoke_reader(reader, rproc);
-			};
-		}
-
-		proc_.exchange_reader(std::move(restored_reader));
-
-		if (pump_ && pump_->handle && pump_->is_done())
-		{
-			pump_->handle.destroy();
-			pump_->handle = nullptr;
-		}
-	}
-
-	bool available() const
-	{
-		return pump_.has_value();
-	}
-
-	void set_pipeline_active(bool active)
-	{
-		if (active)
-		{
-			pipeline_input_.copy_clear();
-		}
-
-		pipeline_active_.store(active);
-
-		if (active && pump_)
-		{
-			events_.push(PumpEvent::PipelineStarted);
-		}
-		else if (not active)
-		{
-			pipeline_input_.copy_clear();
-		}
-	}
-
-	Task<ReadResult> read_pipeline(Proc& reader_proc)
-	{
-		auto res = co_await when_any(pipeline_input_.async_pop(), reader_proc.await_signal());
-		if (res.index == 0)
-		{
-			co_return std::get<1>(res.value);
-		}
-		co_return std::unexpected{std::error_condition{EINTR, std::generic_category()}};
-	}
-
-private:
-
-	Task<ReadResult> read_command_input(Proc& reader_proc)
-	{
-		if (not pipeline_active_.load() && not source_read_pending_.load())
-		{
-			events_.push(PumpEvent::ReadRequested);
-		}
-
-		auto res = co_await when_any(command_input_.async_pop(), reader_proc.await_signal());
-		if (res.index == 0)
-		{
-			co_return std::get<1>(res.value);
-		}
-
-		co_return std::unexpected{std::error_condition{EINTR, std::generic_category()}};
-	}
-
-	static Task<ReadResult> invoke_reader(std::shared_ptr<ReaderFn> reader, Proc& reader_proc)
-	{
-		co_return (co_await (*reader)(reader_proc));
-	}
-
-	static Task<ReadResult> read_upstream(std::shared_ptr<ReaderFn> reader, Proc* reader_proc, Proc* host)
-	{
-		if (reader)
-			co_return (co_await invoke_reader(std::move(reader), *reader_proc));
-
-		if (host)
-			co_return (co_await host->read());
-
-		co_return std::unexpected{std::error_condition{ENOSYS, std::generic_category()}};
-	}
-
-	Task<int32_t> pump_input()
-	{
-		while (not stopping_.load())
-		{
-			if (not pipeline_active_.load())
-			{
-				PumpEvent event = co_await events_.async_pop();
-				if (event == PumpEvent::Stop || stopping_.load())
-				{
-					co_return 0;
-				}
-
-				if (event == PumpEvent::PipelineStarted && not pipeline_active_.load())
-				{
-					continue;
-				}
-			}
-
-			if (stopping_.load())
-				co_return 0;
-
-			source_read_pending_.store(true);
-			auto input = co_await when_any(read_upstream(upstream_reader_, &proc_, proc_.host), stop_.async_pop());
-			if (input.index != 0)
-			{
-				source_read_pending_.store(false);
-				co_return 0;
-			}
-
-			ReadResult result = std::get<1>(input.value);
-			if (result && pipeline_active_.load() && result->find(EOT) != std::string::npos)
-			{
-				// Child signal callbacks may resume the shell before signal_children returns.
-				source_read_pending_.store(false);
-				set_pipeline_active(false);
-				proc_.signal_children(SIGTERM);
-				continue;
-			}
-
-			source_read_pending_.store(false);
-			bool failed = not result;
-
-			if (pipeline_active_.load())
-			{
-				pipeline_input_.push(std::move(result));
-
-				if (not pipeline_active_.load())
-				{
-					pipeline_input_.copy_clear();
-				}
-			}
-			else
-			{
-				command_input_.push(std::move(result));
-			}
-
-			if (failed) co_return 0;
-		}
-
-		co_return 0;
-	}
-
-	Proc& proc_;
-	std::shared_ptr<ReaderFn> upstream_reader_;
-	MessageQueue<ReadResult> command_input_;
-	MessageQueue<ReadResult> pipeline_input_;
-	MessageQueue<PumpEvent> events_;
-	MessageQueue<bool> stop_;
-	std::atomic_bool pipeline_active_{false};
-	std::atomic_bool source_read_pending_{false};
-	std::atomic_bool stopping_{false};
-	std::optional<Task<int32_t>> pump_;
-};
-
-
 // trim from left
 inline std::string_view ltrim(std::string_view s)
 {
@@ -258,58 +59,6 @@ inline std::string_view trim(std::string_view s)
 {
     return ltrim(rtrim(s));
 }
-
-/* For handling shell navigation via 'cd'. */
-auto CmdCd(Proc& proc, std::vector<std::string> args) -> Task<int32_t>
-{
-	FileSystem* fs = proc.owning_os->get_filesystem();
-
-	if (fs == nullptr)
-	{
-		proc.errln("No file system.");
-		co_return 1;
-	}
-
-	CLI::App app{"Change present working directory (PWD)"};
-	app.allow_windows_style_options(false);
-
-	struct CdArgs
-	{
-		bool logical_dot_dot{false};
-		bool physical_dot_dot{false};
-		std::string path{};
-	} params{};
-
-	app.add_option("path", params.path, "Directory to move to (full or relative paths)")->required();
-	app.add_flag("-L", params.logical_dot_dot, "Handle the operand dot-dot logically");
-	app.add_flag("-P", params.physical_dot_dot, "Handle the operand dot-dot physically");
-	
-	try
-	{
-		std::ranges::reverse(args);
-		args.pop_back();
-		app.parse(std::move(args));
-	}
-	catch(const CLI::ParseError& e)
-	{
-		int32_t res = app.exit(e, proc.s_out, proc.s_err);
-		co_return res;
-	}
-
-	/* Filepath resolution */
-	FilePath new_path = proc.fs.resolve(params.path);
-	
-	if (auto exp_fid = proc.fs.query(new_path, FileAccessFlags::Execute))
-	{
-		proc.set_var("PWD", fs->get_path(*exp_fid));
-		co_return 0;
-	}
-	else
-	{
-		proc.warnln("cd '{}': {}.", new_path, exp_fid.error().message());
-		co_return 1;
-	}
-};
 
 Task<int32_t> ProcessSubCmdPipeline(Proc& proc, SubCmdRange& cmds, ShellInputBroker* input_broker, bool background = false)
 {
@@ -376,7 +125,7 @@ Task<int32_t> ProcessSubCmdPipeline(Proc& proc, SubCmdRange& cmds, ShellInputBro
 
 		if (name.compare("cd") == 0)
 		{
-			co_return (co_await CmdCd(proc, args));
+			co_return (co_await Programs::CmdCd(proc, args));
 		}
 
 		auto exp_path = proc.sys.find_in_path(name);
