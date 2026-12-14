@@ -33,280 +33,9 @@
 #include <atomic>
 #include <memory>
 
-using SubCmdRange = std::ranges::split_view<std::string_view, std::ranges::single_view<char>>;
-using ArgList = std::vector<std::string>;
+using namespace Programs::Shell;
 
-// trim from left
-inline std::string_view ltrim(std::string_view s)
-{
-	while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())))
-		s.remove_prefix(1);
-    
-	return s;
-}
-
-// trim from right
-inline std::string_view rtrim(std::string_view s)
-{
-    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())))
-		s.remove_suffix(1);
-    
-	return s;
-}
-
-// trim from left & right
-inline std::string_view trim(std::string_view s)
-{
-    return ltrim(rtrim(s));
-}
-
-Task<int32_t> ProcessSubCmdPipeline(Proc& proc, SubCmdRange& cmds, ShellInputBroker* input_broker, bool background = false)
-{
-	using Pipe = MessageQueue<WriteInput>;
-	using namespace std::string_view_literals;
-
-	struct Redirection
-	{
-		FilePath to;
-		FileAccessFlags flags;
-	};
-
-	FileSystem* fs = proc.owning_os->get_filesystem();
-
-	std::size_t num_tasks = std::ranges::distance(cmds);
-	std::size_t num_pipes = num_tasks - 1;
-
-	std::vector<Pipe> pipes(num_pipes);
-	std::vector<Task<int32_t>> jobs;
-	jobs.reserve(num_tasks);
-
-	std::size_t idx = 0;
-	for (auto&& subcmd : cmds)
-	{
-		std::string_view cmd_sv{subcmd};
-		trim(cmd_sv);
-
-		ArgList args = proc.sys.make_args(cmd_sv);
-
-		if (args.empty())
-			co_return 1;
-
-		std::string_view name = *args.begin();
-
-		auto redirect_to = std::invoke([&]() -> std::optional<Redirection>
-		{
-			auto begin_find = std::ranges::find_if(args, [](auto&& arg){ return std::string_view(arg).starts_with(">"sv); });
-
-			if (begin_find == args.end())
-				return std::nullopt;
-
-			auto end_find = std::ranges::next(begin_find);
-
-			if (end_find == args.end())
-				return std::nullopt;
-
-			FilePath where{*end_find};
-			FileAccessFlags flags = FileAccessFlags::Create | FileAccessFlags::Write;
-
-			if (where.is_relative())
-				where.make_absolute(proc.get_var("PWD"));
-
-			if (*begin_find == ">>"sv)
-				flags |= FileAccessFlags::Append;
-
-			args.erase(begin_find, std::ranges::next(end_find));
-
-			return Redirection
-			{
-				.to = std::move(where),
-				.flags = flags
-			};
-		});
-
-		if (name.compare("cd") == 0)
-		{
-			co_return (co_await Programs::CmdCd(proc, args));
-		}
-
-		auto exp_path = proc.sys.find_in_path(name);
-
-		if (not exp_path)
-		{
-			proc.warnln("'{}': {}.", name, exp_path.error().message());
-			co_return 1;
-		}
-
-		ExecParams params;
-		params.run_in_background = background;
-		params.is_tty = (idx == 0);
-
-		if (idx == 0 && input_broker && input_broker->available())
-		{
-			params.reader = [input_broker](Proc& rproc) -> Task<ReadResult>
-			{
-				return input_broker->read_pipeline(rproc);
-			};
-		}
-
-		/* Unless this is the first program in the pipeline, read from the pipe. */
-		if (idx > 0)
-		{
-			params.reader = [pipe = &pipes[idx - 1]](Proc& rproc) -> Task<ReadResult>
-			{
-				auto res = co_await when_any(pipe->async_pop(), rproc.await_signal());
-				if (res.index == 0)
-				{
-					if (auto msg = std::get<1>(res.value); msg.has_value())
-					{
-						co_return msg.value();
-					}
-					else
-					{
-						rproc.signal(SIGTERM);
-						co_return std::unexpected{msg.error()};
-					}
-				}
-				else
-				{
-					co_return std::unexpected{std::error_condition{EPIPE, std::generic_category()}};
-				}
-			};
-		}
-
-		std::optional<FileScope> file; 	// Output write file
-		Pipe* pipe = nullptr;			// Output write pipe
-
-		/* If the user requested redirection,
-		we should write to the specified file. */
-		if (redirect_to)
-		{
-			if (auto scope = proc.fs.open(redirect_to->to, redirect_to->flags))
-			{
-				file.emplace(std::move(*scope));
-			}
-			else
-			{
-				proc.errln("'{}': {}.", name, redirect_to->to, scope.error().message());
-				co_return 1;
-			}
-		}
-
-		/* Unless this is the last program in the pipeline,
-		we should write to the pipeline. */
-		if (idx < num_pipes)
-		{
-			pipe = &pipes[idx];
-		}
-
-		if (file || pipe)
-		{
-			params.writer =
-				[pipe, file = std::move(file)](Proc&, WriteInput str) mutable
-				{
-					if (file && str)
-					{
-						std::ignore = file->write(*str);
-					}
-
-					if (pipe)
-					{
-						pipe->push(std::move(str));
-					}
-				};
-		}
-
-		Task<int32_t> job = proc.sys.exec(*exp_path, std::move(args), std::move(params));
-		jobs.push_back(std::move(job));
-		
-		++idx;
-	}
-
-	if (not background && input_broker && input_broker->available())
-		input_broker->set_pipeline_active(true);
-
-	auto res = co_await when_all_dynamic(std::move(jobs));
-
-	co_return std::ranges::max(res);
-}
-
-FilePath get_longest_matching(const std::vector<FilePath>& paths, const FilePath& pwd, std::string_view search)
-{
-	FilePath search_path = FilePath{search};
-	FilePath abs_search_path = FilePath{pwd, search};
-
-	if (paths.empty())
-		return search_path;
-
-	auto res = std::invoke([&]() -> std::string_view
-	{
-		if (paths.size() == 1)
-			return paths[0].get_view();
-
-		/* Filter paths that are identical to the search string,
-		so that the user can tab-complete through directories containing only a single directory.*/
-		auto filtered_paths = paths 
-		| std::views::filter([&](const FilePath& path)
-		{ 
-			return (path.get_view() != search) && path != abs_search_path;
-		});
-
-		if (filtered_paths.empty())
-			return paths[0].get_view();
-		
-		const std::string_view& base = filtered_paths.begin()->get_view();
-
-		for (size_t idx = 0; idx < base.length(); ++idx)
-		{
-			char c = base[idx];
-
-			for (auto&& path : filtered_paths)
-			{
-				const std::string_view& name = path.get_view();
-
-				if (name.length() <= idx || name[idx] != base[idx])
-				{
-					return name.substr(0, idx);
-				}
-			}
-		}
-
-		return base;
-	});
-
-	return FilePath{res};
-}
-
-std::string get_autocomplete_string(Proc& proc, std::string_view tab_str)
-{
-	using namespace std::string_view_literals;
-
-	std::string_view pwd = proc.get_var("PWD");
-
-	bool is_absolute = tab_str.starts_with("/"sv);
-	FilePath search_from = is_absolute ? FilePath{"/"} : FilePath{pwd};
-
-	if (auto paths = proc.sys.scan_for(tab_str, search_from); paths.size() > 0)
-	{
-		FilePath path = get_longest_matching(paths, pwd, tab_str);
-
-		if (not is_absolute)
-		{
-			path.make_relative(pwd);
-		}
-
-		return path.get_string();
-	}
-
-	if (auto paths = proc.sys.scan_in_path(tab_str); paths.size() > 0)
-	{
-		FilePath path = get_longest_matching(paths, pwd, tab_str);
-		return std::string(path.get_name());
-	}
-
-	return std::string(tab_str);
-}
-
-ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
+ProcessTask Programs::Shell::CmdShell(Proc& proc, std::vector<std::string> args)
 {
 	using namespace std::string_view_literals;
 
@@ -378,7 +107,7 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 		{
 			case CmdReadEvent::Tab:
 			{
-				std::string tab_str = get_autocomplete_string(proc, word.second);
+				std::string tab_str = Utils::get_autocomplete_string(proc, word.second);
 				field.replace_utf8(tab_str, word.first);
 				field.move_end();
 
@@ -462,7 +191,7 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 			cmd_buf = params.exec_str;
 		}
 
-		std::string_view out_cmd = trim(cmd_buf);
+		std::string_view out_cmd = Utils::trim(cmd_buf);
 
 		if (out_cmd.empty())
 		{
@@ -515,7 +244,7 @@ ProcessTask Programs::CmdShell(Proc& proc, std::vector<std::string> args)
 		auto subcmd = std::views::split(out_cmd, '|');
 
 		/* At this point we have a valid command -- attempt to execute it. */
-		int32_t ret = co_await ProcessSubCmdPipeline(proc, subcmd, &input_broker, background);
+		int32_t ret = co_await SubCmd::ProcessPipeline(proc, subcmd, &input_broker, background);
 		input_broker.set_pipeline_active(false);
 		proc.set_var("RET_VAL", ret);
 

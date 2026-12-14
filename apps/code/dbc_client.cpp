@@ -13,6 +13,7 @@
 #include "prog_world.h"
 #include "prog_lua.h"
 #include "prog_sys.h"
+#include "prog_shell.h"
 
 #include "proto/query.pb.h"
 #include "proto/reply.pb.h"
@@ -103,7 +104,7 @@ int main(int argc, char* argv[])
 		{"groupadd", Programs::CmdGroupAdd},
 		{"proc", Programs::CmdProc},
 		{"wait", Programs::CmdWait},
-		{"shell", Programs::CmdShell},
+		{"shell", Programs::Shell::CmdShell},
 		{"ls", Programs::CmdList},
 		{"mkdir", Programs::CmdMakeDir},
 		{"touch", Programs::CmdTouch},
@@ -191,7 +192,7 @@ int main(int argc, char* argv[])
 		shell_pid = proc->get_pid();
 	};
 
-	client_os.run_process(Programs::CmdShell, {"shell"}, OS::CreateProcessParams
+	client_os.run_process(Programs::Shell::CmdShell, {"shell"}, OS::CreateProcessParams
 	{
 		.invoke = std::move(local_invoke),
 		.writer = std::move(local_writer),

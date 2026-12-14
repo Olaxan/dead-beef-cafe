@@ -7,7 +7,9 @@
 #include "CLI/CLI.hpp"
 
 
-Task<int32_t> Programs::CmdCd(Proc& proc, std::vector<std::string> args)
+using namespace Programs::Shell;
+
+Task<int32_t> SubCmd::CmdCd(Proc& proc, std::vector<std::string> args)
 {
 	FileSystem* fs = proc.owning_os->get_filesystem();
 
