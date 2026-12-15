@@ -578,15 +578,18 @@ OpenFileTablePair FileSystem::open_file_entry(NodeIdx node, FileAccessFlags flag
 	File* file = find(node);
 	assert(file);
 
-	file->get_link()
-	.and_then([&](const ArHandle& h) -> std::optional<std::string_view>
+	if (open_nodes_[node]++ == 0)
 	{
-		return get_archive().try_get_bytes(h);
-	})
-	.and_then([&](std::string_view view) -> std::optional<std::size_t>
-	{
-		return file->write(std::string{view.cbegin(), view.cend()});
-	});
+		file->get_link()
+		.and_then([&](const ArHandle& h) -> std::optional<std::string_view>
+		{
+			return get_archive().try_get_bytes(h);
+		})
+		.and_then([&](std::string_view view) -> std::optional<std::size_t>
+		{
+			return file->write(std::string{view.cbegin(), view.cend()});
+		});
+	}
 
 	return std::make_pair(h, &it->second);
 }
@@ -595,19 +598,25 @@ void FileSystem::close_file_entry(OpenFileHandle h)
 {
 	if (auto it = open_files_.find(h); it != open_files_.end())
 	{
-		File* file = find(it->second.node);
+		NodeIdx node = it->second.node;
 
-		assert(file);
-		assert(it->second.instance_count == 0);
+		assert((it->second.instance_count == 0) && "Attempted to close a file that has registered open instances.");
+		assert((open_nodes_[node] > 0) && "Attempted to close a node that has never been opened.");
 
-		file->unlink();
-
-		get_archive().find_by_digest(file->get_view())
-		.and_then([&file](ArHandle h) -> std::optional<ArHandle>
+		if (--open_nodes_[node] == 0)
 		{
-			file->set_link_and_clear(h);
-			return h;
-		});
+			if (File* file = find(node))
+			{
+				file->unlink();
+		
+				get_archive().find_by_digest(file->get_view())
+				.and_then([&file](ArHandle h) -> std::optional<ArHandle>
+				{
+					file->set_link_and_clear(h);
+					return h;
+				});
+			}
+		}
 
 		open_files_.erase(it);
 		return_handle(h);

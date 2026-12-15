@@ -27,6 +27,7 @@
 #include <ostream>
 #include <expected>
 #include <system_error>
+#include <utility>
 
 class Proc;
 class OS;
@@ -117,6 +118,8 @@ public:
 
 	/* Add a reader of a certain type, which can be used in read function calls. */
     void set_reader(ReaderFn&& reader);
+	/* Replace the current reader and return the previous one. */
+	ReaderFn exchange_reader(ReaderFn&& reader);
 
 	/* Try to read something from a reader function, if it has been provided. 
 	The data type must be specified and match, or an exception will be raised. */
@@ -215,9 +218,13 @@ public:
 
 	[[nodiscard]] ProcSignalAwaiter await_signal() const;
 
-	void add_signal_callback(SignalCallbackFn&& fn) const;
+	SignalCallbackId add_signal_callback(SignalCallbackFn&& fn) const;
+	void remove_signal_callback(SignalCallbackId id) const;
 
 	void signal(SignalType sig);
+	void signal_children(SignalType sig);
+	void signal_mask(SignalType sig);
+	void signal_unmask(SignalType sig);
 	bool has_signal(SignalType sig, EnvVarAccessMode mode = EnvVarAccessMode::Inherit);
 
 	bool is_tty() const;
@@ -288,7 +295,9 @@ protected:
 	ReaderFn reader_{nullptr};
 
 	std::set<SignalType> signals_;
-	mutable std::vector<SignalCallbackFn> signal_callbacks_;
+	std::set<SignalType> signal_mask_;
+	mutable std::vector<std::pair<SignalCallbackId, SignalCallbackFn>> signal_callbacks_;
+	mutable SignalCallbackId next_signal_callback_id_{1};
 	
 	std::set<FileDescriptor> returned_descriptors_{};
 	FileDescriptor descriptor_counter_{3};

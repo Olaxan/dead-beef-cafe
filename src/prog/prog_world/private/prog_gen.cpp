@@ -16,9 +16,6 @@
 #include "gen_params_generated.h"
 #include "hostconfig_json.h"
 
-#include "world_builder.h"
-#include "world_data.h"
-
 #include "CLI/CLI.hpp"
 #include "ftxui_host.h"
 
@@ -37,117 +34,6 @@
 
 #include <iso646.h>
 
-using namespace WorldGen;
-
-template<typename T>
-const T& get_random_from_vector(std::mt19937& gen, std::vector<T>& v)
-{
-	assert(v.size());
-	std::uniform_int_distribution<std::size_t> r{0, v.size() - 1};
-	std::size_t idx = r(gen);
-	return v.at(idx);
-}
-
-void print_generated_modules(
-	Proc& proc,
-	const std::vector<GeneratedModule>& modules,
-	std::size_t depth)
-{
-	const std::string indentation(depth * 2, ' ');
-	for (const GeneratedModule& module : modules)
-	{
-		proc.putln(
-			"{}- {}: {} ({}/{}) [{} host(s)]",
-			indentation,
-			module.name,
-			module.hostname,
-			module.address,
-			static_cast<unsigned int>(module.network_prefix),
-			module.hosts.size());
-		print_generated_modules(proc, module.children, depth + 1);
-	}
-}
-
-int32_t ExportSchema(Proc& proc, std::filesystem::path path)
-{
-	std::ofstream file{path, std::ofstream::out};
-	if (not file)
-	{
-		proc.errln("Failed to open file '{}' for writing.", path.string());
-		return 1;
-	}
-
-	flatbuffers::FlatBufferBuilder builder;
-	auto make_name_pool = [&](const char* prefix, const char* suffix)
-	{
-		const std::vector<flatbuffers::Offset<flatbuffers::String>> prefixes{builder.CreateString(prefix)};
-		const std::vector<flatbuffers::Offset<flatbuffers::String>> suffixes{builder.CreateString(suffix)};
-		return DBC::World::CreateNamePool(builder, builder.CreateVector(prefixes), builder.CreateVector(suffixes));
-	};
-
-	const auto person_names = make_name_pool("Example given name", "Example family name");
-	const auto business_names = make_name_pool("Example business prefix", "Example business suffix");
-	const auto isp_names = make_name_pool("Example ISP prefix", "Example ISP suffix");
-	const auto country = DBC::World::CreateGenCountryDirect(
-		builder,
-		"Example country",
-		DBC::World::BusinessType_DigitalTechnology,
-		person_names,
-		business_names,
-		isp_names);
-
-	const auto household_module = DBC::World::CreateGenModuleDirect(
-		builder, "Household", 2u, 5u, 1u, 6u, 0, nullptr, 64u);
-	const auto corporation_module = DBC::World::CreateGenModuleDirect(
-		builder, "Corporation", 1u, 3u, 3u, 10u, 0, nullptr, 32u);
-	const std::vector<flatbuffers::Offset<DBC::World::GenModule>> isp_children{
-		household_module,
-		corporation_module
-	};
-	const auto isp_module = DBC::World::CreateGenModuleDirect(
-		builder,
-		"ISP",
-		4u,
-		8u,
-		flatbuffers::nullopt,
-		flatbuffers::nullopt,
-		0,
-		&isp_children,
-		16u);
-	const std::vector<flatbuffers::Offset<DBC::World::GenCountry>> countries{country};
-	const std::vector<flatbuffers::Offset<DBC::World::GenModule>> modules{isp_module};
-	const auto out_params = DBC::World::CreateGenParamsDirect(builder, &countries, &modules);
-	DBC::World::FinishGenParamsBuffer(builder, out_params);
-
-	flatbuffers::Parser json_parser;
-	if (not json_parser.Deserialize(DBC::World::GenParams::BinarySchema::data(), DBC::World::GenParams::BinarySchema::size()))
-	{
-		proc.errln("Failed to load FlatBuffers schema: {}.", json_parser.error_);
-		return 1;
-	}
-
-	std::string out_str{};
-	if (const char* error = flatbuffers::GenerateText(json_parser, builder.GetBufferPointer(), &out_str))
-	{
-		proc.errln("Failed to serialize schema template: {}.", error);
-		return 1;
-	}
-
-	file << out_str << '\n';
-	if (not file)
-	{
-		proc.errln("Failed to write file '{}'.", path.string());
-		return 1;
-	}
-
-	proc.putln("Exported schema template to {}.", path.string());
-	return 0;
-}
-
-int32_t GenerateWorld(Proc& proc)
-{
-	return 1;
-}
 
 ProcessTask Programs::CmdGen(Proc& proc, std::vector<std::string> args)
 {

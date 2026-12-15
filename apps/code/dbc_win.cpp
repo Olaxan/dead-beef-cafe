@@ -4,6 +4,23 @@
 #include <vector>
 #include <sstream>
 #include <windows.h>
+#include <atomic>
+
+namespace
+{
+	std::atomic_bool ctrl_c_pending{false};
+
+	BOOL WINAPI console_ctrl_handler(DWORD control_type)
+	{
+		if (control_type == CTRL_C_EVENT)
+		{
+			ctrl_c_pending.store(true, std::memory_order_release);
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+}
 
 void DbcWin::set_flags(DWORD& flags, DWORD flag)
 {
@@ -87,6 +104,32 @@ bool DbcWin::disable_raw_mode()
 	return try_set_flags(STD_INPUT_HANDLE, ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
 }
 
+bool DbcWin::enable_utf8_mode()
+{
+	return SetConsoleOutputCP(CP_UTF8);
+}
+
+bool DbcWin::disable_sigterm()
+{
+	return SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
+}
+
+bool DbcWin::consume_ctrl_c()
+{
+	return ctrl_c_pending.exchange(false, std::memory_order_acq_rel);
+}
+
+DbcWin::TermInfo DbcWin::get_term_info()
+{
+	HANDLE h_out = GetStdHandle(STD_OUTPUT_HANDLE);
+	CONSOLE_SCREEN_BUFFER_INFO screen_info;
+	GetConsoleScreenBufferInfo(h_out, &screen_info);
+	COORD screen_size;
+	screen_size.X = screen_info.srWindow.Right - screen_info.srWindow.Left + 1;
+	screen_size.Y = screen_info.srWindow.Bottom - screen_info.srWindow.Top + 1;
+	return DbcWin::TermInfo{ screen_size.X, screen_size.Y };
+}
+
 std::string DbcWin::getch()
 {
 	HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
@@ -117,6 +160,13 @@ std::wstring DbcWin::read_console_input_w()
 		result = buffer;
 	}
 	return result;
+}
+
+bool DbcWin::wait_skip()
+{
+	HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+	DWORD result = WaitForSingleObject(input, 100); // milliseconds
+    return (result == WAIT_TIMEOUT);
 }
 
 std::string DbcWin::utf16_to_utf8(const std::wstring& wstr)

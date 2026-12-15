@@ -35,6 +35,31 @@ public:
     explicit when_any_awaitable(std::shared_ptr<awaitables_type> awaitables)
         : awaitables(std::move(awaitables)) {}
 
+    when_any_awaitable(const when_any_awaitable&) = delete;
+    when_any_awaitable& operator=(const when_any_awaitable&) = delete;
+
+    when_any_awaitable(when_any_awaitable&& other) noexcept
+        : awaitables(std::move(other.awaitables)), state(std::move(other.state)) {}
+
+    when_any_awaitable& operator=(when_any_awaitable&&) = delete;
+
+    ~when_any_awaitable()
+    {
+        bool cancel_pending = false;
+        if (state)
+        {
+            std::lock_guard lock(state->mutex);
+            if (!state->completed)
+            {
+                state->completed = true;
+                state->continuation = nullptr;
+                cancel_pending = true;
+            }
+        }
+        if (cancel_pending)
+            cancel_all();
+    }
+
 	template<typename... Results>
     struct shared_state 
 	{
@@ -105,6 +130,30 @@ private:
     std::shared_ptr<awaitables_type> awaitables;
     std::shared_ptr<state_type> state;
 
+    template<size_t Index>
+    static void cancel_one(const std::shared_ptr<awaitables_type>& local_awaitables)
+    {
+        auto& awaitable = std::get<Index>(*local_awaitables);
+        // Awaitables can opt into race cancellation by providing cancel().
+        if constexpr (requires { awaitable.cancel(); })
+            awaitable.cancel();
+    }
+
+    template<size_t... I>
+    static void cancel_all_except(
+        const std::shared_ptr<awaitables_type>& local_awaitables,
+        size_t except,
+        std::index_sequence<I...>)
+    {
+        (void)((I == except ? 0 : (cancel_one<I>(local_awaitables), 0)), ...);
+    }
+
+    void cancel_all()
+    {
+        if (awaitables)
+            cancel_all_except(awaitables, static_cast<size_t>(-1), std::index_sequence_for<Awaitables...>{});
+    }
+
     template<size_t... I>
     void start_all(std::index_sequence<I...>)
 	{
@@ -127,6 +176,8 @@ private:
             auto value = co_await std::get<Index>(*local_awaitables);
 
             bool resume = false;
+            bool won = false;
+            std::coroutine_handle<> continuation;
             {
                 std::lock_guard lock(local_state->mutex);
                 if (!local_state->completed)
@@ -135,15 +186,22 @@ private:
                     local_state->winner = Index;
                     local_state->result.template emplace<Index + 1>(std::move(value));
                     resume = !local_state->starting;
+                    won = true;
+                    continuation = local_state->continuation;
                 }
             }
 
+            if (won)
+                cancel_all_except(local_awaitables, Index, std::index_sequence_for<Awaitables...>{});
+
             if (resume)
-                local_state->continuation.resume();
+                continuation.resume();
         }
         catch (...)
 		{
             bool resume = false;
+            bool won = false;
+            std::coroutine_handle<> continuation;
             {
                 std::lock_guard lock(local_state->mutex);
                 if (!local_state->completed)
@@ -152,11 +210,16 @@ private:
                     local_state->exception = std::current_exception();
                     local_state->winner = Index;
                     resume = !local_state->starting;
+                    won = true;
+                    continuation = local_state->continuation;
                 }
             }
 
+            if (won)
+                cancel_all_except(local_awaitables, Index, std::index_sequence_for<Awaitables...>{});
+
             if (resume)
-                local_state->continuation.resume();
+                continuation.resume();
         }
 
         co_return;

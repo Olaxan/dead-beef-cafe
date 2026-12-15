@@ -80,7 +80,7 @@ ProcessTask Programs::CmdShutdown(Proc& proc, std::vector<std::string> args)
 		}
 	}
 
-	proc.putln("Executing shutdown handler.");
+	proc.putln("Executing ACPI shutdown handler:");
 	
 	os->shutdown_os();
 

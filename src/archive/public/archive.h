@@ -38,6 +38,7 @@ public:
 	template<typename T>
 	std::optional<T> try_get_as(ArHandle h) const;
 
+	std::optional<ArHandle> get_by_name(std::string_view name) const;
 	std::vector<ArHandle> get_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 	std::optional<ArHandle> get_one_by_tags(std::span<const std::string> tags, RequireTagMode mode = RequireTagMode::All) const override;
 
@@ -69,8 +70,6 @@ inline Uid64 FileArchive::add_datasource(std::shared_ptr<IDatasource<T>> source)
 	);
 
 	source_map_[rand_id] = idx;
-
-	std::println("Installed datasource '{}' at {}.", name, rand_id);
 
 	return rand_id;
 }

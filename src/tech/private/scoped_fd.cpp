@@ -3,46 +3,61 @@
 #include "proc.h"
 #include "proc_fsapi.h"
 
+#include <cassert>
 #include <print>
 
-FileScope::FileScope(Proc& proc, FilePath path, FileAccessFlags flags)
-: proc_(proc)
-{
-	if (auto exp_fd = proc.fs.open(path, flags))
-	{
-		fd_ = exp_fd.value();
-	}
-	else
-	{
-		proc.errln("Failed to open '{}': {}.", path, exp_fd.error().message());
-	}
-}
+FileScope::FileScope(Proc& proc, FileDescriptor fd)
+: proc_(&proc), fd_(fd)
+{ }
 
-FileScope::FileScope(FileScope&& other)
+FileScope::FileScope(FileScope&& other) noexcept
 : proc_(other.proc_), fd_(other.fd_)
 {
-	other.reset();
+	other.proc_ = nullptr;
+	other.fd_ = -1;
+}
+
+FileScope& FileScope::operator=(FileScope&& other) noexcept
+{
+	if (this != &other)
+	{
+		reset();
+		proc_ = other.proc_;
+		fd_ = other.fd_;
+		other.proc_ = nullptr;
+		other.fd_ = -1;
+	}
+	return *this;
 }
 
 FileScope::~FileScope()
 {
-	if (fd_ != -1)
-	{
-		proc_.fs.close(fd_);
-	}
+	reset();
 }
 
 std::expected<size_t, std::error_condition> FileScope::write(std::string data) const
 {
-	return proc_.fs.write(fd_, data);
+	assert(proc_ && proc_->fs.is_valid_descriptor(fd_));
+	return proc_->fs.write(fd_, data);
 }
 
 std::expected<std::string_view, std::error_condition> FileScope::read() const
 {
-	return proc_.fs.read(fd_);
+	assert(proc_ && proc_->fs.is_valid_descriptor(fd_));
+	return proc_->fs.read(fd_);
+}
+
+void FileScope::migrate(Proc* owner)
+{
+	proc_ = owner;
 }
 
 void FileScope::reset()
 {
+	if (proc_ && fd_ != -1)
+	{
+		proc_->fs.close(fd_);
+	}
 	fd_ = -1;
+	proc_ = nullptr;
 }

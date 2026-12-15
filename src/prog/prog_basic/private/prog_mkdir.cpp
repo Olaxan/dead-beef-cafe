@@ -54,12 +54,14 @@ ProcessTask Programs::CmdMakeDir(Proc& proc, std::vector<std::string> args)
 		if (path.is_relative())
 			path.prepend(proc.get_var("PWD"));
 
-		if (auto exp_fd = proc.fs.open(path, flags))
+		if (auto scope = proc.fs.open(path, flags))
 		{
-			NodeIdx h = proc.fs.get_node(*exp_fd);
+			FileDescriptor fd = scope->fd();
+
+			NodeIdx h = proc.fs.get_node(fd);
 			fs->file_set_directory_flag(h, true);
 			fs->file_set_permissions(h, 7, 5, 5);
-			proc.fs.close(*exp_fd);
+			proc.fs.close(fd);
 			++num_updated;
 		}
 	}

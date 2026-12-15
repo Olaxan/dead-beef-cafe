@@ -45,10 +45,11 @@ ProcessTask Programs::CmdRadio(Proc& proc, std::vector<std::string> args)
 
     params.path.make_absolute(proc.get_var("PWD"));
 
-    auto res = proc.fs.open(params.path)
-    .and_then([&](FileDescriptor fd)
+    auto scope = proc.fs.open(params.path, FileAccessFlags::Read);
+
+    auto res = scope.and_then([&](const FileScope& scope)
     {
-        return proc.fs.read(fd);
+        return proc.fs.read(scope.fd());
     })
     .transform_error([](std::error_condition err)
     {
@@ -61,7 +62,7 @@ ProcessTask Programs::CmdRadio(Proc& proc, std::vector<std::string> args)
 
     if (not res)
     {
-        proc.errln("radio: {}.", res.error().what());
+        proc.errln("radio: '{}': {}.", params.path, res.error().what());
         co_return 1;
     }
 

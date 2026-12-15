@@ -90,14 +90,14 @@ ProcessTask Programs::CmdDogs(Proc& proc, std::vector<std::string> args)
 		SHOW_CURSOR 
 		"Dogs finished...\n");
 
-	auto exp_fd = proc.fs.open(params.path, FileAccessFlags::Read);
-	if (not exp_fd)
+	auto scope = proc.fs.open(params.path, FileAccessFlags::Read);
+	if (not scope)
 	{
-		proc.errln("Failed to open file: {}.", exp_fd.error().message());
+		proc.errln("Failed to open file: {}.", scope.error().message());
 		co_return 1;
 	}
 
-	auto exp_read = proc.fs.read(*exp_fd);
+	auto exp_read = scope->read();
 	if (not exp_read)
 	{
 		proc.errln("Failed to read from file: {}.", exp_read.error().message());

@@ -238,6 +238,8 @@ private:
 	std::unordered_multimap<NodeIdx, NodeIdx> mappings_{};
 
 	std::unordered_map<OpenFileHandle, OpenFileTableEntry> open_files_{}; 	
+	std::unordered_map<NodeIdx, std::size_t> open_nodes_{};
+
 	OpenFileHandle handle_counter_{0};
 	std::set<OpenFileHandle> free_handles_{};
 };

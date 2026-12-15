@@ -39,6 +39,15 @@ std::optional<std::string_view> DatasourceFlatbuf::get(SourceIdx idx) const
 	else return std::nullopt;
 }
 
+std::optional<SourceIdx> DatasourceFlatbuf::find_by_name(std::string_view name) const
+{
+	if (auto it = names_.find(name); it != names_.end())
+	{
+		return it->second;
+	}
+	return std::nullopt;
+}
+
 std::optional<SourceIdx> DatasourceFlatbuf::find_by_digest(std::string_view data) const
 {
 	return digests_.find(data);
@@ -103,9 +112,16 @@ void DatasourceFlatbuf::generate_metadata()
 		}
 	}
 
-	/* Generate digests */
+	/* Generate digests and names */
 	for (std::size_t i = 0; i < data_->parts()->size(); ++i)
 	{
+		auto&& part = data_->parts()->Get(i);
+
+		if (std::string_view name = part->name()->string_view(); not name.empty())
+		{
+			names_[name] = i;
+		}
+
 		get(i)
 		.and_then([&](std::string_view view) -> std::optional<std::string_view>
 		{

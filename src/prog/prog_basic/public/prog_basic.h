@@ -19,7 +19,6 @@ namespace Programs
 	/* Host tasks */
 	ProcessTask CmdBoot(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdShutdown(Proc& proc, std::vector<std::string> args);
-	ProcessTask CmdShell(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdSudo(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdKill(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdSshServer(Proc& proc, std::vector<std::string> args);
@@ -40,7 +39,6 @@ namespace Programs
 	ProcessTask CmdOpenFile(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdRemoveFile(Proc& proc, std::vector<std::string> args);
 	ProcessTask CmdCat(Proc& proc, std::vector<std::string> args);
-	ProcessTask CmdEdit(Proc& proc, std::vector<std::string> args);
 
 	/* Plugin programs */
 	ProcessTask CmdMarkdown(Proc& proc, std::vector<std::string> args);

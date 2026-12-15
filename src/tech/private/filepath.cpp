@@ -5,15 +5,15 @@
 
 /* --- File Path --- */
 
-FilePath::FilePath(std::string path)
+FilePath::FilePath(std::string path) 
+	: path_(path)
 {
-	path_ = path.empty() ? "/" : path;
 	make();
 }
 
 FilePath::FilePath(const FilePath& path, std::string_view file)
+	: path_(std::format("{}/{}", path, file))
 {
-	path_ = std::format("{}/{}", path, file);
 	make();
 }
 
@@ -34,9 +34,6 @@ void FilePath::make()
 
 	if (!relative_)
 		path_.insert(0, "/");
-
-	// if (path_.back() == '/')
-	// 	path_.pop_back();
 
 	valid_ = !path_.empty();
 }

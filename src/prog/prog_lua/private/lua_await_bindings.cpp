@@ -12,6 +12,8 @@
 #include <ranges>
 #include <algorithm>
 
+using namespace std::string_view_literals;
+
 namespace
 {
 	class WaitAwaitable final : public LuaRuntime::LuaAwaitable
@@ -52,7 +54,6 @@ namespace
 
 	std::string quotify(std::string_view view)
 	{
-		using namespace std::string_view_literals;
 		return view 
 		| std::views::split("'"sv)
 		| std::views::join_with("\""sv)
@@ -62,17 +63,31 @@ namespace
 	class ExecAwaitable final : public LuaRuntime::LuaAwaitable
 	{
 	public:
-		explicit ExecAwaitable(std::string cmd) : cmd_(std::move(cmd)) {}
+		explicit ExecAwaitable(std::string cmd, bool run_in_shell = false) : cmd_(std::move(cmd)), shell_(run_in_shell) {}
 
 		Task<int> resume(Proc& proc, lua_State* lua) override
 		{
-			int res = co_await proc.sys.exec(quotify(cmd_));
+			auto get_cmd = [&proc](std::string_view cmd, bool run_in_shell)
+			{
+				if (run_in_shell)
+				{
+					std::string_view sh_path = proc.get_var_or("EXEC_SHELL", "shell"sv);
+					return std::format("{} -e \"{}\"", sh_path, cmd);
+				}
+				else
+				{
+					return quotify(cmd);
+				}
+			};
+
+			int res = co_await proc.sys.exec(get_cmd(cmd_, shell_));
 			lua_pushinteger(lua, res);
 			co_return 1;
 		}
 
 	private:
 		std::string cmd_;
+		bool shell_{false};
 	};
 
 	int lua_proc_wait(lua_State* lua)
@@ -109,6 +124,17 @@ namespace
 		LuaRuntime::push_awaitable(lua, std::make_unique<ExecAwaitable>(exec_str));
 		return 1;
 	}
+
+	int lua_proc_await_shexec(lua_State* lua)
+	{
+		if (lua_gettop(lua) < 1 || lua_type(lua, 1) != LUA_TSTRING)
+			return luaL_argerror(lua, 1, "execution string expected");
+
+		std::string exec_str = lua_tostring(lua, 1);
+
+		LuaRuntime::push_awaitable(lua, std::make_unique<ExecAwaitable>(exec_str, true));
+		return 1;
+	}
 }
 
 void LuaBindings::bind_process_awaitables(lua_State* lua)
@@ -119,4 +145,6 @@ void LuaBindings::bind_process_awaitables(lua_State* lua)
 	lua_setfield(lua, -2, "await_signal");
 	lua_pushcfunction(lua, lua_proc_await_exec);
 	lua_setfield(lua, -2, "exec");
+	lua_pushcfunction(lua, lua_proc_await_shexec);
+	lua_setfield(lua, -2, "shexec");
 }

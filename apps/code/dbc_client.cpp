@@ -13,6 +13,8 @@
 #include "prog_world.h"
 #include "prog_lua.h"
 #include "prog_sys.h"
+#include "prog_shell.h"
+#include "prog_edit.h"
 
 #include "proto/query.pb.h"
 #include "proto/reply.pb.h"
@@ -35,20 +37,13 @@
 
 #include <asio.hpp>
 
-#include <windows.h>
-
 
 com::ScreenData* get_screen_data()
 {
-	HANDLE h_out = GetStdHandle(STD_OUTPUT_HANDLE);
-	CONSOLE_SCREEN_BUFFER_INFO screen_info;
-	GetConsoleScreenBufferInfo(h_out, &screen_info);
-	COORD screen_size;
-	screen_size.X = screen_info.srWindow.Right - screen_info.srWindow.Left + 1;
-	screen_size.Y = screen_info.srWindow.Bottom - screen_info.srWindow.Top + 1;
+	DbcWin::TermInfo info = DbcWin::get_term_info();
 	com::ScreenData* screen = new com::ScreenData();
-	screen->set_size_x(screen_size.X);
-	screen->set_size_y(screen_size.Y);
+	screen->set_size_x(info.width);
+	screen->set_size_y(info.height);
 
 	return screen;
 }
@@ -67,9 +62,14 @@ int main(int argc, char* argv[])
 		std::println("Warning: Failed to configure virtual terminal mode. The app might not work as intended.");
 	}
 	
-	if (SetConsoleOutputCP(CP_UTF8) == false)
+	if (DbcWin::enable_utf8_mode() == false)
 	{
 		std::println("Warning: Failed to configure utf-8 terminal mode. The app might not work as intended.");
+	}
+
+	if (DbcWin::disable_sigterm() == false)
+	{
+		std::println("Warning: Failed to disable Control handlers. The app might not work as intended.");
 	}
 
 	auto audio = std::make_unique<SoloudAudio>();
@@ -105,7 +105,7 @@ int main(int argc, char* argv[])
 		{"groupadd", Programs::CmdGroupAdd},
 		{"proc", Programs::CmdProc},
 		{"wait", Programs::CmdWait},
-		{"shell", Programs::CmdShell},
+		{"shell", Programs::Shell::CmdShell},
 		{"ls", Programs::CmdList},
 		{"mkdir", Programs::CmdMakeDir},
 		{"touch", Programs::CmdTouch},
@@ -123,7 +123,7 @@ int main(int argc, char* argv[])
 		{"count", Programs::CmdCount},
 		{"snake", Programs::CmdSnake},
 		{"dogs", Programs::CmdDogs},
-		{"edit", Programs::CmdEdit},
+		{"edit", Programs::Editor::CmdEdit},
 		{"radio", Programs::CmdRadio},
 		{"speak", Programs::CmdSpeak},
 		{"uwu", Programs::CmdUwu},
@@ -136,8 +136,7 @@ int main(int argc, char* argv[])
 		{"arget", Programs::CmdArchive},
 		{"lua", Programs::CmdLua},
 		{"netrx", Programs::SrvNetRx},
-		{"nettx", Programs::SrvNetTx},
-		{"netarp", Programs::SrvNetArp}
+		{"nettx", Programs::SrvNetTx}
 	};
 
 	auto src_progs = std::make_shared<DatasourcePrograms>("Programs");
@@ -194,7 +193,7 @@ int main(int argc, char* argv[])
 		shell_pid = proc->get_pid();
 	};
 
-	client_os.run_process(Programs::CmdShell, {"shell"}, OS::CreateProcessParams
+	client_os.run_process(Programs::Shell::CmdShell, {"shell"}, OS::CreateProcessParams
 	{
 		.invoke = std::move(local_invoke),
 		.writer = std::move(local_writer),
@@ -205,6 +204,15 @@ int main(int argc, char* argv[])
 
 	while (client_os.process_is_running(shell_pid))
 	{
+		if (DbcWin::consume_ctrl_c())
+		{
+			queue_ptr->push("\x03");
+			continue;
+		}
+
+		if (DbcWin::wait_skip())
+			continue;
+
 		std::wstring wide_in = DbcWin::read_console_input_w();
 		std::string utf8_in = DbcWin::utf16_to_utf8(wide_in);
 

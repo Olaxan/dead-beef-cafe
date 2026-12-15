@@ -69,13 +69,18 @@ std::vector<FilePath> ProcSysApi::scan_in_path(std::string_view search) const
 std::expected<FilePath, std::error_condition> ProcSysApi::find_in_path(std::string_view name) const
 {
 	FileSystem& fs = *proc.owning_os->get_filesystem();
-
+	
 	std::vector<std::string> candidates = proc.get_var("PATH")
 	| std::views::split(';')
 	| std::views::transform([&name](auto&& path) { return std::format("{}/{}", std::string_view(path), name); })
 	| std::ranges::to<std::vector>();
-
+	
 	candidates.emplace_back(name);
+
+	if (std::string_view pwd = proc.get_var("PWD"); not pwd.empty())
+	{
+		candidates.emplace_back(std::format("{}/{}", pwd, name));
+	}
 
 	for (auto&& path : candidates)
 	{
@@ -103,14 +108,47 @@ std::vector<std::string> ProcSysApi::make_args(std::string_view cmd) const
 	return args;
 }
 
+std::optional<FilePath> ProcSysApi::find_shebang(FilePath path) const
+{
+	using namespace std::string_view_literals;
+
+	auto find_shebang_in_view = [](std::string_view view) -> std::optional<FilePath>
+	{
+		if (view.empty())
+			return std::nullopt;
+
+		if (not view.starts_with("#!"sv))
+			return std::nullopt;
+			
+		if (std::size_t endl = view.find_first_of("\r\n\t "sv); endl != std::string_view::npos)
+		{
+			return view.substr(2U, endl - 2U);
+		}
+
+		return std::nullopt;
+	};
+
+	if (auto scope = proc.fs.open(path, FileAccessFlags::Read))
+	{
+		FileDescriptor fd = scope->fd();
+
+		if (auto exp_read = proc.fs.read(fd))
+		{
+			return find_shebang_in_view(*exp_read);
+		}
+	}
+
+	return std::nullopt;
+}
+
 Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, ExecParams&& params)
 {
-	if (auto exp_fd = proc.fs.open(path, FileAccessFlags::Execute))
+	if (auto scope = proc.fs.open(path, FileAccessFlags::Execute))
 	{
-		FileDescriptor fd = exp_fd.value();
+		FileDescriptor fd = scope->fd();
 
 		auto exp_meta = proc.fs.get_metadata(fd);
-		if (!exp_meta)
+		if (not exp_meta)
 		{
 			proc.errln("exec: failed to retrieve program metadata: {}.", exp_meta.error().message());
 			co_return 1;
@@ -127,11 +165,18 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 			.invoke = std::move(params.invoke),
 			.writer = std::move(params.writer),
 			.reader = std::move(params.reader),
+			.fork_pid = proc.get_pid(),
 			.leader_id = proc.get_pid(),
 			.uid = exec_uid,
 			.gid = exec_gid,
 			.tty = params.is_tty
 		};
+
+		if (auto exp_shebang = find_shebang(path))
+		{
+			args.insert(args.begin(), exp_shebang->get_string());
+			co_return (co_await exec(*exp_shebang, std::move(args), std::move(params)));
+		}
 
 		auto&& prog = proc.fs.read_exe(fd);
 		if (not prog)
@@ -139,8 +184,6 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 			proc.errln("exec: {}.", prog.error().message());
 			co_return 1;
 		}
-
-		proc.fs.close(fd);
 
 		if (params.run_in_background)
 		{
@@ -154,7 +197,7 @@ Task<int32_t> ProcSysApi::exec(FilePath path, std::vector<std::string>&& args, E
 	}
 	else
 	{
-		proc.warnln("exec: failed to open '{}': {}.", path, exp_fd.error().message());
+		proc.warnln("exec: failed to open '{}': {}.", path, scope.error().message());
 		co_return 1;
 	}
 }
