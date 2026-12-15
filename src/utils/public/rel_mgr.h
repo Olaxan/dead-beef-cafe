@@ -3,6 +3,7 @@
 #include <concepts>
 #include <unordered_map>
 #include <unordered_set>
+#include <mutex>
 
 enum class RelationshipType
 {
@@ -216,31 +217,37 @@ public:
 
 	void relate(const A& a, const B& b)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
     	policy.relate(a, b);
     }
 
     void unrelate(const A& a, const B& b)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         policy.unrelate(a, b);
     }
 
     void unrelate_all(const A& a)
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         policy.unrelate_all(a);
     }
 
     bool is_related(const A& a, const B& b) const
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return policy.is_related(a, b);
     }
 
 	auto get_all_related(const A& a) const requires HasGetAll<Policy, A>
     {
+        std::lock_guard<std::mutex> lock(mutex_);
         return policy.get_all_related(a);
     }
 
 protected:
 
+    mutable std::mutex mutex_{};
 	typename Policy policy;
 
 };
