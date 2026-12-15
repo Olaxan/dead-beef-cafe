@@ -402,14 +402,10 @@ bool ProcFsApi::remove_using(const FilePath& path, FileRemoverFn&& func)
 Task<bool> ProcFsApi::remove_using_slow(const FilePath& path, FileRemoverFn&& func)
 {
 	constexpr auto seconds_per_kb = 0.01f;
-	constexpr auto random_variation = 0.01f;
+	constexpr auto min_delay = 1.f / 60.f;
 
 	if (NodeIdx fid = check_remove_using(path, std::forward<FileRemoverFn>(func)); fid > 0)
 	{
-		std::mt19937 mt;
-		mt.seed(static_cast<unsigned>(fid));
-		std::uniform_real_distribution<float> dt(0, random_variation);
-
 		/* If we get here, the callback must have given green light for recursion.
 		Remove all children. */
 		for (auto&& child : fs.get_paths(fid))
@@ -430,9 +426,8 @@ Task<bool> ProcFsApi::remove_using_slow(const FilePath& path, FileRemoverFn&& fu
 		if (func(path, {}))
 		{
 			const float delay = std::max(static_cast<float>(fs.get_bytes(fid) / 1000Uz) * seconds_per_kb, seconds_per_kb);
-			const float random = dt(mt);
+			co_await proc.wait(std::max(delay, min_delay));
 
-			co_await proc.wait(delay + random);
 			co_return fs.remove_file(path).value() == 0;
 		}
 		else

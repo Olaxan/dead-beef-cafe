@@ -599,22 +599,23 @@ void FileSystem::close_file_entry(OpenFileHandle h)
 	if (auto it = open_files_.find(h); it != open_files_.end())
 	{
 		NodeIdx node = it->second.node;
-		File* file = find(node);
 
-		assert(file);
-		assert(it->second.instance_count == 0);
+		assert((it->second.instance_count == 0) && "Attempted to close a file that has registered open instances.");
 		assert((open_nodes_[node] > 0) && "Attempted to close a node that has never been opened.");
 
 		if (--open_nodes_[node] == 0)
 		{
-			file->unlink();
-	
-			get_archive().find_by_digest(file->get_view())
-			.and_then([&file](ArHandle h) -> std::optional<ArHandle>
+			if (File* file = find(node))
 			{
-				file->set_link_and_clear(h);
-				return h;
-			});
+				file->unlink();
+		
+				get_archive().find_by_digest(file->get_view())
+				.and_then([&file](ArHandle h) -> std::optional<ArHandle>
+				{
+					file->set_link_and_clear(h);
+					return h;
+				});
+			}
 		}
 
 		open_files_.erase(it);
