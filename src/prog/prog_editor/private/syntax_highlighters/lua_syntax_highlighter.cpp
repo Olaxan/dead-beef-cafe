@@ -1,4 +1,4 @@
-#include "syntax_highlighter.h"
+#include "lua_syntax_highlighter.h"
 
 #include "term_utils.h"
 

@@ -7,7 +7,6 @@
 #include <iterator>
 #include <sstream>
 #include <utility>
-#include <cctype>
 
 #include <iso646.h>
 
@@ -48,33 +47,22 @@ void EditorState::set_path(FilePath new_path)
 
 void EditorState::update_syntax_highlighter()
 {
-	const std::string_view name = path_ ? path_->get_name() : std::string_view{};
-	const std::size_t extension_start = name.rfind('.');
-	bool is_lua = extension_start != std::string_view::npos;
-	if (is_lua)
+	if (not path_)
 	{
-		const std::string_view extension = name.substr(extension_start);
-		is_lua = extension.size() == 4
-			&& std::tolower(static_cast<unsigned char>(extension[1])) == 'l'
-			&& std::tolower(static_cast<unsigned char>(extension[2])) == 'u'
-			&& std::tolower(static_cast<unsigned char>(extension[3])) == 'a';
+		set_syntax_highlighter(nullptr);
+		return;
 	}
 
-	if (is_lua)
+	if (auto highlighter = create_syntax_highlighter_for_file(path_->get_name()); highlighter.has_value())
 	{
-		auto highlighter = create_lua_syntax_highlighter();
-		
-		if (not highlighter)
-		{
-			highlighter_.reset();
-			render_highlight_spans_.clear();
-			set_status(std::string("Syntax highlighting failed: ") + highlighter.error());
-			return;
-		}
 		set_syntax_highlighter(std::move(*highlighter));
 	}
 	else
-		set_syntax_highlighter(nullptr);
+	{
+		highlighter_.reset();
+		render_highlight_spans_.clear();
+		set_status(std::string("Syntax highlighting failed: ") + highlighter.error());
+	}
 }
 
 void EditorState::set_syntax_highlighter(std::shared_ptr<const SyntaxHighlighter> highlighter)
@@ -86,7 +74,8 @@ void EditorState::set_syntax_highlighter(std::shared_ptr<const SyntaxHighlighter
 void EditorState::refresh_syntax_highlighting()
 {
 	render_highlight_spans_.clear();
-	if (!highlighter_)
+
+	if (not highlighter_)
 		return;
 
 	std::vector<icu::UnicodeString> lines;
@@ -165,10 +154,9 @@ void EditorState::refresh_syntax_highlighting()
 				const SyntaxHighlightSpan& span = line_spans[span_index];
 				if (span.start < source_end && span.end > source_start)
 				{
-					bool has_no_spans = rendered_spans.empty() && rendered_spans.back().end == rendered_start;
-					bool is_continued_span = rendered_spans.back().style == span.style;
-
-					if ((not has_no_spans) && is_continued_span)
+					if ((not rendered_spans.empty()) 
+					&& (rendered_spans.back().end == rendered_start) 
+					&& (rendered_spans.back().style == span.style))
 					{
 						rendered_spans.back().end = rendered_offset;
 					}

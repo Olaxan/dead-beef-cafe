@@ -39,4 +39,5 @@ public:
 	virtual std::string_view sgr(SyntaxHighlightStyle style) const = 0;
 };
 
-std::expected<std::shared_ptr<const SyntaxHighlighter>, std::string> create_lua_syntax_highlighter();
+std::expected<std::shared_ptr<const SyntaxHighlighter>, std::string>
+create_syntax_highlighter_for_file(std::string_view filename);
