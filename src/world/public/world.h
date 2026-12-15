@@ -42,6 +42,7 @@ public:
 
     void create_world();
     void init_world();
+    void prepare_hosts();
     void update_world(float delta_seconds);
     void deinit_world();
 

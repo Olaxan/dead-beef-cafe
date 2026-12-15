@@ -29,6 +29,15 @@ void World::init_world()
 	}
 }
 
+void World::prepare_hosts()
+{
+	for (auto&& [uid, host] : data_->hosts)
+	{
+		host->setup(services_, create_host_context(uid));
+		host->start_host();
+	}
+}
+
 void World::update_world(float delta_seconds)
 {
 	/* Apply thread-safe updates. */
@@ -53,12 +62,6 @@ void World::deinit_world()
 
 void World::launch()
 {
-
-	for (auto&& [uid, host] : data_->hosts)
-	{
-		host->setup(services_, create_host_context(uid));
-		host->start_host();
-	}
 
 	run_.store(true);
 

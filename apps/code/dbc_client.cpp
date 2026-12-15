@@ -152,6 +152,8 @@ int main(int argc, char* argv[])
 
 	Host* client = HostUtils::create_host<OS>(our_world, "Client");
 
+	our_world.prepare_hosts();
+
 	std::ignore = DBC::JsonHostConfigurator::open(archive, "assets/machine/gateway.json")
 	.and_then([&](auto&& ptr) -> DBC::JsonHostConfigurator::OpenRetVal
 	{
