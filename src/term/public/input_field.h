@@ -1,7 +1,5 @@
 #pragma once
 
-#include "syntax_highlighter.h"
-
 #include <unicode/utypes.h>
 #include <unicode/ucol.h>
 #include <unicode/usearch.h>
@@ -10,6 +8,7 @@
 #include <unicode/brkiter.h>
 
 #include <list>
+#include <memory>
 #include <string>
 #include <vector>
 #include <print>
@@ -18,7 +17,6 @@
 #include <cctype>
 #include <string_view>
 #include <functional>
-#include <memory>
 
 struct InputFieldParams
 {
@@ -81,8 +79,6 @@ public:
 
 		icu::UnicodeString chars{};
 		icu::UnicodeString render{};
-		std::vector<SyntaxHighlightSpan> highlight_spans{};
-		std::vector<SyntaxHighlightSpan> render_highlight_spans{};
 	};
 
 	InputField() = delete;
@@ -131,8 +127,6 @@ public:
 
 	/* Refreshes the render string -- called by refresh_row. */
 	void refresh_render();
-
-	void set_syntax_highlighter(std::shared_ptr<const SyntaxHighlighter> highlighter);
 
 	/* Add a linebreak at the current cursor position,
 	breaking the text in twain if needed. */
@@ -197,9 +191,6 @@ public:
 	void move_cursor(int32_t x, int32_t y);
 
 protected:
-
-	void refresh_highlighting();
-
 	int32_t row_{0};
 	int32_t col_{0};
 	int32_t curr_row_bytes_{0};
@@ -213,7 +204,5 @@ protected:
 	std::unique_ptr<icu::BreakIterator> col_it_{nullptr};
 	std::unique_ptr<icu::BreakIterator> copy_it_{nullptr};
 	UErrorCode error_{U_ZERO_ERROR};
-
-	std::shared_ptr<const SyntaxHighlighter> highlighter_{nullptr};
 
 };

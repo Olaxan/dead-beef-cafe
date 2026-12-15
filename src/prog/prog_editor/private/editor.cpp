@@ -6,6 +6,7 @@
 #include <format>
 #include <iterator>
 #include <sstream>
+#include <stdexcept>
 #include <utility>
 #include <cctype>
 
@@ -18,6 +19,22 @@ bool EditorState::set_file(FilePath path, std::string_view view)
 	viewport_top_ = 0;
 	viewport_left_ = 0;
 	return loaded;
+}
+
+bool EditorState::set_text(std::string_view input)
+{
+	const bool loaded = InputField::set_text(input);
+	refresh_syntax_highlighting();
+	return loaded;
+}
+
+InputField::EventResponse EditorState::feed(std::string_view input, EventFilterFn filter)
+{
+	const int32_t previous_dirty = dirty_;
+	const EventResponse response = InputField::feed(input, std::move(filter));
+	if (dirty_ != previous_dirty && highlighter_)
+		refresh_syntax_highlighting();
+	return response;
 }
 
 void EditorState::set_path(FilePath new_path)
@@ -44,6 +61,86 @@ void EditorState::update_syntax_highlighter()
 		set_syntax_highlighter(create_lua_syntax_highlighter());
 	else
 		set_syntax_highlighter(nullptr);
+}
+
+void EditorState::set_syntax_highlighter(std::shared_ptr<const SyntaxHighlighter> highlighter)
+{
+	highlighter_ = std::move(highlighter);
+	refresh_syntax_highlighting();
+}
+
+void EditorState::refresh_syntax_highlighting()
+{
+	render_highlight_spans_.clear();
+	if (!highlighter_)
+		return;
+
+	std::vector<icu::UnicodeString> lines;
+	lines.reserve(rows_.size());
+	for (const EditorRow& row : rows_)
+		lines.push_back(row.chars);
+
+	auto spans = highlighter_->highlight(lines);
+	if (spans.size() != rows_.size())
+		throw std::logic_error("Syntax highlighter returned an unexpected number of lines.");
+
+	render_highlight_spans_.reserve(rows_.size());
+	auto row = rows_.begin();
+	for (auto& line_spans : spans)
+	{
+		int32_t previous_end = 0;
+		for (const SyntaxHighlightSpan& span : line_spans)
+		{
+			if (span.start < previous_end || span.start < 0
+				|| span.end <= span.start || span.end > row->chars.length())
+				throw std::logic_error("Syntax highlighter returned an invalid span.");
+			previous_end = span.end;
+		}
+
+		std::vector<SyntaxHighlightSpan> rendered_spans;
+		std::size_t span_index = 0;
+		int32_t rendered_offset = 0;
+		int32_t render_col = 0;
+		copy_it_->setText(row->chars);
+		int32_t source_start = copy_it_->first();
+		int32_t source_end = source_start;
+		while ((source_end = copy_it_->next()) != icu::BreakIterator::DONE)
+		{
+			const int32_t rendered_start = rendered_offset;
+			const int32_t step = source_end - source_start;
+			if (row->chars.char32At(source_start) == '\t')
+			{
+				const int32_t spaces = 4 - (render_col % 4);
+				rendered_offset += spaces;
+				render_col += spaces;
+			}
+			else
+			{
+				rendered_offset += step;
+				render_col += std::max(step, get_approx_point_width(row->chars.char32At(source_start)));
+			}
+
+			while (span_index < line_spans.size() && line_spans[span_index].end <= source_start)
+				++span_index;
+			if (span_index < line_spans.size())
+			{
+				const SyntaxHighlightSpan& span = line_spans[span_index];
+				if (span.start < source_end && span.end > source_start)
+				{
+					if (!rendered_spans.empty() && rendered_spans.back().end == rendered_start
+						&& rendered_spans.back().style == span.style)
+						rendered_spans.back().end = rendered_offset;
+					else
+						rendered_spans.push_back({rendered_start, rendered_offset, span.style});
+				}
+			}
+
+			source_start = source_end;
+		}
+
+		render_highlight_spans_.push_back(std::move(rendered_spans));
+		++row;
+	}
 }
 
 std::string EditorState::get_printout() const
@@ -164,12 +261,17 @@ std::string EditorState::get_printout() const
 	auto it = rows_.begin();
 	std::advance(it, viewport_top_);
 	int32_t visible_rows = 0;
+	std::size_t line_index = static_cast<std::size_t>(viewport_top_);
 	for (; it != rows_.end() && visible_rows < content_height; ++it, ++visible_rows)
 	{
 		std::string out_str;
-		clip_to_view(it->render, viewport_left_, screen_width, &it->render_highlight_spans)
+		const auto* spans = line_index < render_highlight_spans_.size()
+			? &render_highlight_spans_[line_index]
+			: nullptr;
+		clip_to_view(it->render, viewport_left_, screen_width, spans)
 			.first.toUTF8String(out_str);
 		ss << MOVE_CURSOR_FORMAT(1, visible_rows + 1) << out_str;
+		++line_index;
 	}
 
 	if (visible_rows < content_height)
