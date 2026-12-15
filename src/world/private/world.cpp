@@ -39,6 +39,7 @@ void World::update_world(float delta_seconds)
 
 	/* Update timers. */
     timers_.step(delta_seconds);
+	internet_.dispatch_all();
 
 }
 
