@@ -236,6 +236,7 @@ int main(int argc, char* argv[])
 	);
 
 	our_world.stop();
+	our_world.deinit_world();
 
 	std::println("Press any key to exit...");
 	DbcWin::read_console_input_w();

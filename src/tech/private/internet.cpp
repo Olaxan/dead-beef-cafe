@@ -118,44 +118,51 @@ size_t Internet::distance(Uid64 from, Uid64 to) const
 	return path.first ? path.second.size() : 0;
 }
 
-bool Internet::link_unicast(ip::DataFrame&& pak)
+void Internet::send(ip::DataFrame&& pak)
 {
-	Uid64 from = pak.src_mac();
-	Uid64 to = pak.dest_mac();
-
-	//std::println("INTERNET: {} bytes from {} to {}.", pak.ByteSizeLong(), from, to);
-
-	if (to == uint64_t(-1))
-	{
-		return link_broadcast(std::move(pak));
-	}
-
-	if (links_.is_related(from, to))
-	{
-		return link_receive(to, std::move(pak));
-	}
-
-	return false;
+	dispatch_.push(std::move(pak));
 }
 
-int32_t Internet::link_broadcast(ip::DataFrame&& pak)
+void Internet::dispatch_all()
+{
+	for (;;)
+	{
+		if (auto opt_pak = dispatch_.pop())
+		{
+			auto&& pak = *opt_pak;
+
+			Uid64 from = pak.src_mac();
+			Uid64 to = pak.dest_mac();
+	
+			if (to == uint64_t(-1))
+			{
+				link_broadcast(std::move(pak));
+			}
+	
+			if (links_.is_related(from, to))
+			{
+				link_receive(to, std::move(pak));
+			}
+		}
+		else break;
+	}
+}
+
+void Internet::link_broadcast(ip::DataFrame&& pak)
 {
 	Uid64 from = pak.src_mac();
 
-	int32_t rx = 0;
 	for (auto&& rec : links_.get_all_related(from))
 	{
 		if (rec == from)
 			continue;
 
 		ip::DataFrame recipient_pak = pak;
-		rx += link_receive(rec, std::move(recipient_pak));
+		link_receive(rec, std::move(recipient_pak));
 	}
-
-	return rx;
 }
 
-bool Internet::link_receive(Uid64 to, ip::DataFrame&& pak)
+void Internet::link_receive(Uid64 to, ip::DataFrame&& pak)
 {
 	if (auto it = nodes_.find(to); it != nodes_.end())
 	{
@@ -164,7 +171,5 @@ bool Internet::link_receive(Uid64 to, ip::DataFrame&& pak)
 		However, it could also be remote, meaning the message needs to be transmitted
 		over a real internet connection. */
 		it->second->rx_buffer.push(std::move(pak));
-		return true;
 	}
-	return false;
 }

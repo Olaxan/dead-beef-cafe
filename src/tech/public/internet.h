@@ -2,6 +2,7 @@
 
 #include "uid64.h"
 #include "rel_mgr.h"
+#include "msg_queue.h"
 
 #include <proto/dataframe.pb.h>
 
@@ -33,16 +34,18 @@ public:
 	NetPathResult get_path(Uid64 from, Uid64 to) const;
 	size_t distance(Uid64 from, Uid64 to) const;
 
-	bool link_unicast(ip::DataFrame&& pak);
-	int32_t link_broadcast(ip::DataFrame&& pak);
-
-protected:
-
-	bool link_receive(Uid64 to, ip::DataFrame&& pak);
+	void send(ip::DataFrame&& pak);
+	void dispatch_all();
+	
+	protected:
+	
+	
+	void link_broadcast(ip::DataFrame&& pak);
+	void link_receive(Uid64 to, ip::DataFrame&& pak);
 
 private:
 
-	std::queue<ip::DataFrame> dispatch_;
+	MessageQueue<ip::DataFrame> dispatch_;
 	std::unordered_map<Uid64, std::shared_ptr<NetNode>> nodes_;
 	RelationManager<RelationshipType::ManyToMany, Uid64, Uid64> links_;
 

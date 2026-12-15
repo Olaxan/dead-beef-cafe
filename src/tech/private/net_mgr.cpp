@@ -342,7 +342,7 @@ void NetManager::send(ip::IpPackage&& package)
 
 void NetManager::send(ip::DataFrame&& frame)
 {
-	get_internet().link_unicast(std::move(frame));
+	get_internet().send(std::move(frame));
 }
 
 void NetManager::send(ip::IpPackage&& package, Uid64 mac)
@@ -353,7 +353,7 @@ void NetManager::send(ip::IpPackage&& package, Uid64 mac)
 	frame.set_payload(package.SerializeAsString());
 	frame.set_frame_type(ip::FrameType::IP);
 
-	get_internet().link_unicast(std::move(frame));
+	get_internet().send(std::move(frame));
 }
 
 void NetManager::unpack(ip::IpPackage&& package)
