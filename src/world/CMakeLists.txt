@@ -4,4 +4,6 @@
 # that can exist without the player's involvement.
 #--------------------------------------------------------------------------
 
-ADD_GAME_MODULE(world tech social services utils proto common tags archive)
+FIND_PACKAGE(Taskflow CONFIG REQUIRED)
+
+ADD_GAME_MODULE(world tech social services utils proto common tags archive Taskflow::Taskflow)

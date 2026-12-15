@@ -8,6 +8,7 @@
 #include <set>
 #include <coroutine>
 #include <vector>
+#include <queue>
 #include <mutex>
 
 class TimerManager;
@@ -54,6 +55,7 @@ public:
 	TimerManager() = default;
 
 	void step(float delta_seconds);
+	void run_callbacks();
 
 	/* Set a timer (in seconds), giving a timer handle back. 
 	The event callback will be called once the timer reaches 0. */
@@ -76,10 +78,12 @@ public:
 
 private:
 
+	void step_internal(float delta_seconds);
 	void reset_timer_internal(std::size_t idx);
 	void kill_timer_internal(std::size_t idx);
 
 	mutable std::mutex mutex_{};
+	std::queue<TimerCallbackFn> finished_callbacks_{};
 	TimerManagerContainer timers_{};
 	std::set<std::size_t> free_instances_{};
 };

@@ -3,35 +3,21 @@
 #include <coroutine>
 #include <print>
 
+#include <iso646.h>
+
 void TimerManager::step(float delta_seconds)
 {
-	//std::lock_guard<std::mutex> lock(mutex_);
+	step_internal(delta_seconds);
+	run_callbacks();
+}
 
-	for (std::size_t idx = 0; idx < timers_.size(); ++idx)
+void TimerManager::run_callbacks()
+{
+	while (not finished_callbacks_.empty())
 	{
-		auto&& action = timers_[idx];
-
-		if (!action.get_alive())
-			continue;
-
-		if (action.get_paused())
-			continue;
-
-		if (float& time = action.get_remaining().get() -= delta_seconds; time < 0.f)
-		{
-			auto&& event = action.get_invoker().get();
-
-			if (action.get_looping())
-			{
-				reset_timer_internal(idx);
-			}
-			else 
-			{
-				kill_timer_internal(idx);
-			}
-
-			std::invoke(event);
-		}
+		auto&& fn = finished_callbacks_.front();
+		std::invoke(fn);
+		finished_callbacks_.pop();
 	}
 }
 
@@ -83,6 +69,38 @@ void TimerManager::cancel_timer(const TimerHandle &handle)
 TimerAwaiter TimerManager::wait(float seconds)
 {
 	return TimerAwaiter{this, seconds};
+}
+
+void TimerManager::step_internal(float delta_seconds)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+
+	for (std::size_t idx = 0; idx < timers_.size(); ++idx)
+	{
+		auto&& action = timers_[idx];
+
+		if (!action.get_alive())
+			continue;
+
+		if (action.get_paused())
+			continue;
+
+		if (float& time = action.get_remaining().get() -= delta_seconds; time < 0.f)
+		{
+			auto&& event = action.get_invoker().get();
+
+			if (action.get_looping())
+			{
+				reset_timer_internal(idx);
+				finished_callbacks_.emplace(action.get_invoker());
+			}
+			else 
+			{
+				kill_timer_internal(idx);
+				finished_callbacks_.emplace(std::move(action.get_invoker()));
+			}
+		}
+	}
 }
 
 void TimerManager::reset_timer_internal(std::size_t idx)
