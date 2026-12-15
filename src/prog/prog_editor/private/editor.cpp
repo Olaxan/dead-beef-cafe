@@ -6,7 +6,6 @@
 #include <format>
 #include <iterator>
 #include <sstream>
-#include <stdexcept>
 #include <utility>
 #include <cctype>
 
@@ -58,7 +57,17 @@ void EditorState::update_syntax_highlighter()
 	}
 
 	if (is_lua)
-		set_syntax_highlighter(create_lua_syntax_highlighter());
+	{
+		auto highlighter = create_lua_syntax_highlighter();
+		if (!highlighter)
+		{
+			highlighter_.reset();
+			render_highlight_spans_.clear();
+			set_status(std::string("Syntax highlighting failed: ") + highlighter.error());
+			return;
+		}
+		set_syntax_highlighter(std::move(*highlighter));
+	}
 	else
 		set_syntax_highlighter(nullptr);
 }
@@ -80,9 +89,24 @@ void EditorState::refresh_syntax_highlighting()
 	for (const EditorRow& row : rows_)
 		lines.push_back(row.chars);
 
-	auto spans = highlighter_->highlight(lines);
+	auto spans_result = highlighter_->highlight(lines);
+	auto fail_highlighting = [this](std::string message)
+	{
+		highlighter_.reset();
+		render_highlight_spans_.clear();
+		set_status(std::string("Syntax highlighting failed: ") + std::move(message));
+	};
+	if (!spans_result)
+	{
+		fail_highlighting(spans_result.error());
+		return;
+	}
+	auto& spans = *spans_result;
 	if (spans.size() != rows_.size())
-		throw std::logic_error("Syntax highlighter returned an unexpected number of lines.");
+	{
+		fail_highlighting("highlighter returned an unexpected number of lines.");
+		return;
+	}
 
 	render_highlight_spans_.reserve(rows_.size());
 	auto row = rows_.begin();
@@ -93,7 +117,10 @@ void EditorState::refresh_syntax_highlighting()
 		{
 			if (span.start < previous_end || span.start < 0
 				|| span.end <= span.start || span.end > row->chars.length())
-				throw std::logic_error("Syntax highlighter returned an invalid span.");
+			{
+				fail_highlighting("highlighter returned an invalid span.");
+				return;
+			}
 			previous_end = span.end;
 		}
 

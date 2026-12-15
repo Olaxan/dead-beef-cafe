@@ -7,33 +7,46 @@
 
 #include <algorithm>
 #include <array>
+#include <expected>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 
 namespace
 {
-	std::unique_ptr<icu::RegexPattern> compile_pattern(const char* expression)
+	std::string icu_error(std::string_view message, UErrorCode status)
+	{
+		return std::string(message) + ": " + u_errorName(status);
+	}
+
+	std::expected<std::unique_ptr<icu::RegexPattern>, std::string> compile_pattern(const char* expression)
 	{
 		UErrorCode status = U_ZERO_ERROR;
 		UParseError parse_error{};
 		std::unique_ptr<icu::RegexPattern> pattern(icu::RegexPattern::compile(
 			icu::UnicodeString::fromUTF8(expression), 0, parse_error, status));
 		if (U_FAILURE(status) || !pattern)
-			throw std::runtime_error(std::string("Failed to compile Lua syntax pattern: ") + u_errorName(status));
+		{
+			if (U_SUCCESS(status))
+				status = U_INTERNAL_PROGRAM_ERROR;
+			return std::unexpected(icu_error("Failed to compile Lua syntax pattern", status));
+		}
 		return pattern;
 	}
 
-	std::unique_ptr<icu::RegexMatcher> create_matcher(
+	std::expected<std::unique_ptr<icu::RegexMatcher>, std::string> create_matcher(
 		const icu::RegexPattern& pattern,
 		const icu::UnicodeString& text)
 	{
 		UErrorCode status = U_ZERO_ERROR;
 		std::unique_ptr<icu::RegexMatcher> matcher(pattern.matcher(text, status));
 		if (U_FAILURE(status) || !matcher)
-			throw std::runtime_error(std::string("Failed to create Lua syntax matcher: ") + u_errorName(status));
+		{
+			if (U_SUCCESS(status))
+				status = U_INTERNAL_PROGRAM_ERROR;
+			return std::unexpected(icu_error("Failed to create Lua syntax matcher", status));
+		}
 		return matcher;
 	}
 
@@ -79,16 +92,30 @@ namespace
 	class LuaSyntaxHighlighter final : public SyntaxHighlighter
 	{
 	public:
-		LuaSyntaxHighlighter()
-			: line_comment_opener_(compile_pattern("--\\[(=*)\\[")),
-			long_string_opener_(compile_pattern("\\[(=*)\\[")),
-			double_string_(compile_pattern("\"(?:[^\"\\\\]|\\\\.)*\"")),
-			single_string_(compile_pattern("'(?:[^'\\\\]|\\\\.)*'")),
-			identifier_(compile_pattern("[A-Za-z_][A-Za-z_0-9]*")),
-			number_(compile_pattern("(?:0[xX][0-9A-Fa-f]+(?:\\.(?!\\.)[0-9A-Fa-f]*)?(?:[pP][+-]?[0-9]+)?|[0-9]+(?:\\.(?!\\.)[0-9]*)?(?:[eE][+-]?[0-9]+)?|\\.[0-9]+(?:[eE][+-]?[0-9]+)?)"))
-		{}
+		static std::expected<std::shared_ptr<const SyntaxHighlighter>, std::string> create()
+		{
+			static constexpr std::array expressions{
+				"--\\[(=*)\\[",
+				"\\[(=*)\\[",
+				"\"(?:[^\"\\\\]|\\\\.)*\"",
+				"'(?:[^'\\\\]|\\\\.)*'",
+				"[A-Za-z_][A-Za-z_0-9]*",
+				"(?:0[xX][0-9A-Fa-f]+(?:\\.(?!\\.)[0-9A-Fa-f]*)?(?:[pP][+-]?[0-9]+)?|[0-9]+(?:\\.(?!\\.)[0-9]*)?(?:[eE][+-]?[0-9]+)?|\\.[0-9]+(?:[eE][+-]?[0-9]+)?)",
+			};
+			std::array<std::unique_ptr<icu::RegexPattern>, expressions.size()> patterns;
+			for (std::size_t i = 0; i < expressions.size(); ++i)
+			{
+				auto pattern = compile_pattern(expressions[i]);
+				if (!pattern)
+					return std::unexpected(pattern.error());
+				patterns[i] = std::move(*pattern);
+			}
 
-		std::vector<std::vector<SyntaxHighlightSpan>> highlight(
+			return std::shared_ptr<const SyntaxHighlighter>(
+				new LuaSyntaxHighlighter(std::move(patterns)));
+		}
+
+		std::expected<std::vector<std::vector<SyntaxHighlightSpan>>, std::string> highlight(
 			const std::vector<icu::UnicodeString>& lines) const override
 		{
 			std::vector<std::vector<SyntaxHighlightSpan>> result(lines.size());
@@ -101,12 +128,30 @@ namespace
 				auto& spans = result[line_index];
 				UErrorCode status = U_ZERO_ERROR;
 
-				auto comment_opener = create_matcher(*line_comment_opener_, text);
-				auto long_opener = create_matcher(*long_string_opener_, text);
-				auto double_string = create_matcher(*double_string_, text);
-				auto single_string = create_matcher(*single_string_, text);
-				auto identifier = create_matcher(*identifier_, text);
-				auto number = create_matcher(*number_, text);
+				auto comment_opener = create_matcher(*patterns_[0], text);
+				auto long_opener = create_matcher(*patterns_[1], text);
+				auto double_string = create_matcher(*patterns_[2], text);
+				auto single_string = create_matcher(*patterns_[3], text);
+				auto identifier = create_matcher(*patterns_[4], text);
+				auto number = create_matcher(*patterns_[5], text);
+				if (!comment_opener)
+					return std::unexpected(comment_opener.error());
+				if (!long_opener)
+					return std::unexpected(long_opener.error());
+				if (!double_string)
+					return std::unexpected(double_string.error());
+				if (!single_string)
+					return std::unexpected(single_string.error());
+				if (!identifier)
+					return std::unexpected(identifier.error());
+				if (!number)
+					return std::unexpected(number.error());
+				icu::RegexMatcher& comment_opener_matcher = **comment_opener;
+				icu::RegexMatcher& long_opener_matcher = **long_opener;
+				icu::RegexMatcher& double_string_matcher = **double_string;
+				icu::RegexMatcher& single_string_matcher = **single_string;
+				icu::RegexMatcher& identifier_matcher = **identifier;
+				icu::RegexMatcher& number_matcher = **number;
 
 				auto append_span = [&spans](int32_t start, int32_t end, SyntaxHighlightStyle style)
 				{
@@ -142,11 +187,11 @@ namespace
 					if (character == '-' && position + 1 < text.length()
 						&& text.charAt(position + 1) == '-')
 					{
-						if (match_at(*comment_opener, position, text.length(), match_end, status))
+						if (match_at(comment_opener_matcher, position, text.length(), match_end, status))
 						{
-							const icu::UnicodeString equals = comment_opener->group(1, status);
+							const icu::UnicodeString equals = comment_opener_matcher.group(1, status);
 							if (U_FAILURE(status))
-								throw std::runtime_error(std::string("Failed to read Lua comment delimiter: ") + u_errorName(status));
+								return std::unexpected(icu_error("Failed to read Lua comment delimiter", status));
 
 							const int32_t comment_start = position;
 							active_closer = long_bracket_closer(equals);
@@ -168,11 +213,11 @@ namespace
 						break;
 					}
 
-					if (character == '[' && match_at(*long_opener, position, text.length(), match_end, status))
+					if (character == '[' && match_at(long_opener_matcher, position, text.length(), match_end, status))
 					{
-						const icu::UnicodeString equals = long_opener->group(1, status);
+						const icu::UnicodeString equals = long_opener_matcher.group(1, status);
 						if (U_FAILURE(status))
-							throw std::runtime_error(std::string("Failed to read Lua string delimiter: ") + u_errorName(status));
+							return std::unexpected(icu_error("Failed to read Lua string delimiter", status));
 
 						const int32_t string_start = position;
 						active_closer = long_bracket_closer(equals);
@@ -192,7 +237,7 @@ namespace
 
 					if (character == '"' || character == '\'')
 					{
-						icu::RegexMatcher& matcher = character == '"' ? *double_string : *single_string;
+						icu::RegexMatcher& matcher = character == '"' ? double_string_matcher : single_string_matcher;
 						if (match_at(matcher, position, text.length(), match_end, status))
 						{
 							append_span(position, match_end, SyntaxHighlightStyle::String);
@@ -210,7 +255,7 @@ namespace
 						|| (character >= 'a' && character <= 'z')
 						|| character == '_')
 					{
-						if (match_at(*identifier, position, text.length(), match_end, status))
+						if (match_at(identifier_matcher, position, text.length(), match_end, status))
 						{
 							std::string token;
 							text.tempSubStringBetween(position, match_end).toUTF8String(token);
@@ -231,7 +276,7 @@ namespace
 						|| (character == '.' && position + 1 < text.length()
 							&& text.char32At(position + 1) >= '0' && text.char32At(position + 1) <= '9');
 					if (number_candidate
-						&& match_at(*number, position, text.length(), match_end, status))
+						&& match_at(number_matcher, position, text.length(), match_end, status))
 					{
 						append_span(position, match_end, SyntaxHighlightStyle::Number);
 						position = match_end;
@@ -242,7 +287,7 @@ namespace
 				}
 
 				if (U_FAILURE(status))
-					throw std::runtime_error(std::string("Failed to highlight Lua line: ") + u_errorName(status));
+					return std::unexpected(icu_error("Failed to highlight Lua line", status));
 			}
 
 			return result;
@@ -262,18 +307,17 @@ namespace
 		}
 
 	private:
-		std::unique_ptr<icu::RegexPattern> line_comment_opener_;
-		std::unique_ptr<icu::RegexPattern> long_string_opener_;
-		std::unique_ptr<icu::RegexPattern> double_string_;
-		std::unique_ptr<icu::RegexPattern> single_string_;
-		std::unique_ptr<icu::RegexPattern> identifier_;
-		std::unique_ptr<icu::RegexPattern> number_;
+		explicit LuaSyntaxHighlighter(
+			std::array<std::unique_ptr<icu::RegexPattern>, 6> patterns)
+			: patterns_(std::move(patterns))
+		{}
+
+		std::array<std::unique_ptr<icu::RegexPattern>, 6> patterns_;
 	};
 }
 
-std::shared_ptr<const SyntaxHighlighter> create_lua_syntax_highlighter()
+std::expected<std::shared_ptr<const SyntaxHighlighter>, std::string> create_lua_syntax_highlighter()
 {
-	static const std::shared_ptr<const SyntaxHighlighter> highlighter =
-		std::make_shared<const LuaSyntaxHighlighter>();
+	static const auto highlighter = LuaSyntaxHighlighter::create();
 	return highlighter;
 }
