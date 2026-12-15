@@ -63,7 +63,8 @@ void EditorState::update_syntax_highlighter()
 	if (is_lua)
 	{
 		auto highlighter = create_lua_syntax_highlighter();
-		if (!highlighter)
+		
+		if (not highlighter)
 		{
 			highlighter_.reset();
 			render_highlight_spans_.clear();
