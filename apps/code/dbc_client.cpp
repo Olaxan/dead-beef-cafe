@@ -14,6 +14,7 @@
 #include "prog_lua.h"
 #include "prog_sys.h"
 #include "prog_shell.h"
+#include "prog_edit.h"
 
 #include "proto/query.pb.h"
 #include "proto/reply.pb.h"
@@ -122,7 +123,7 @@ int main(int argc, char* argv[])
 		{"count", Programs::CmdCount},
 		{"snake", Programs::CmdSnake},
 		{"dogs", Programs::CmdDogs},
-		{"edit", Programs::CmdEdit},
+		{"edit", Programs::Editor::CmdEdit},
 		{"radio", Programs::CmdRadio},
 		{"speak", Programs::CmdSpeak},
 		{"uwu", Programs::CmdUwu},
