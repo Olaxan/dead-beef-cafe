@@ -27,18 +27,25 @@ std::expected<std::shared_ptr<const SyntaxHighlighter>, std::string>
 create_syntax_highlighter_for_file(std::string_view filename)
 {
 	const std::size_t extension_start = filename.rfind('.');
+	
 	if (extension_start == std::string_view::npos)
+	{
 		return std::shared_ptr<const SyntaxHighlighter>{};
+	}
 
 	std::string extension(filename.substr(extension_start));
+
 	std::ranges::transform(extension, extension.begin(), [](unsigned char character)
 	{
 		return static_cast<char>(std::tolower(character));
 	});
 
 	const auto registration = std::ranges::find(registrations, extension, &SyntaxHighlighterRegistration::extension);
+
 	if (registration == registrations.end())
+	{
 		return std::shared_ptr<const SyntaxHighlighter>{};
+	}
 
 	return registration->create();
 }
