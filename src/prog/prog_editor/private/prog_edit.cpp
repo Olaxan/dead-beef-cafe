@@ -1,4 +1,4 @@
-#include "prog_basic.h"
+#include "prog_edit.h"
 
 #include "filesystem.h"
 #include "editor.h"
@@ -19,6 +19,8 @@
 
 #include <iso646.h>
 
+
+using namespace Programs;
 
 EagerTask<std::optional<std::string>> write_in_statusbar(EditorState& state, Proc& proc, std::string prefix)
 {
@@ -113,7 +115,7 @@ EagerTask<bool> handle_save(EditorState& state, Proc& proc)
 
 }
 
-ProcessTask Programs::CmdEdit(Proc& proc, std::vector<std::string> args)
+ProcessTask Editor::CmdEdit(Proc& proc, std::vector<std::string> args)
 {
 	OS& os = *proc.owning_os;
 

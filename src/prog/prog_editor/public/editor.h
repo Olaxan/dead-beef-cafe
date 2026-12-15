@@ -2,9 +2,12 @@
 
 #include "filesystem.h"
 #include "input_field.h"
+#include "syntax_highlighter.h"
 
 #include <string>
 #include <string_view>
+#include <memory>
+#include <vector>
 
 class EditorState : public InputField
 {
@@ -37,6 +40,10 @@ public:
 	/* Open a file and load some text from it. */
 	bool set_file(FilePath path, std::string_view str);
 
+	bool set_text(std::string_view input);
+
+	EventResponse feed(std::string_view input, EventFilterFn filter = nullptr);
+
 	void set_size(int32_t width, int32_t height)
 	{
 		width_ = width;
@@ -62,8 +69,8 @@ public:
 protected:
 
 	void update_syntax_highlighter();
-
-protected:
+	void refresh_syntax_highlighting();
+	void set_syntax_highlighter(std::shared_ptr<const SyntaxHighlighter> highlighter);
 
 	int32_t width_{1};
 	int32_t height_{1};
@@ -71,5 +78,7 @@ protected:
 	mutable int32_t viewport_left_{0};
 	icu::UnicodeString status_{};
 	std::optional<FilePath> path_{};
+	std::shared_ptr<const SyntaxHighlighter> highlighter_{};
+	std::vector<std::vector<SyntaxHighlightSpan>> render_highlight_spans_{};
 
 };
