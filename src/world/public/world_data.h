@@ -21,5 +21,4 @@ struct WorldData
 
 	RelationManager<RelationshipType::OneToOne, PersonId, CorpId> employment;
     RelationManager<RelationshipType::OneToMany, PersonId, Uid64> ownership;
-    std::shared_ptr<InternetLinks> links{std::make_shared<InternetLinks>()};
 };

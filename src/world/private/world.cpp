@@ -19,7 +19,6 @@ World::World(WorldExts&& exts)
 void World::create_world()
 {
 	data_ = std::make_shared<WorldData>();
-	internet_.use_links(data_->links);
 }
 
 void World::init_world()
@@ -142,8 +141,8 @@ void World::import_data(std::shared_ptr<WorldData> new_data)
 
 	for (const auto& [uid, host] : new_data->hosts)
 	{
-		for (Uid64 downstream : new_data->links->get_all_related(uid))
-			internet_.link(uid, downstream);
+		// for (Uid64 downstream : new_data->links.get_all_related(uid))
+		// 	internet_.link(uid, downstream);
 	}
 
 	for (auto&& [uid, host] : new_data->hosts)
